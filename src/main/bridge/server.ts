@@ -276,6 +276,10 @@ export class StatusBridgeServer {
     });
   }
 
+  public isListening(): boolean {
+    return this.server.listening;
+  }
+
   public getPort(): number {
     return this.port;
   }

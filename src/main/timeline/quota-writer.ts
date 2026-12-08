@@ -104,6 +104,7 @@ export class QuotaWriter {
     const sampledAt = status.lastUpdated ?? Date.now();
     if (!this.shouldInsert('antigravity-cli', sampledAt)) return;
     for (const m of status.snapshot.models) {
+      if (m.resetsAt === null) continue;
       this.db.insertQuotaSample({
         toolId: 'antigravity-cli',
         windowKey: m.modelKey,

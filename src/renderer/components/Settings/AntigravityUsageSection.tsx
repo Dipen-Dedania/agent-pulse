@@ -1,6 +1,6 @@
 import React from 'react';
 import { AntigravityUsageStatus, UsageState } from '../../../common/types';
-import { Badge, Eyebrow, Meter, Tooltip } from '../Shared';
+import { Badge, Eyebrow, GlassToggle, Meter, SettingRow, Tooltip } from '../Shared';
 import {
   UsageNotificationUI,
   UsageProviderPanel,
@@ -12,6 +12,7 @@ import {
 } from './usage/UsageShared';
 
 export interface AntigravityUsageConfigUI {
+  weeklyOpenerEnabled?: boolean;
   enabled: boolean;
   intervalMs: number;
   capWarning: UsageNotificationUI;
@@ -29,19 +30,19 @@ interface Props {
 // differently from the network-backed providers.
 const STATE_LABELS: Partial<Record<UsageState, string>> = {
   unauthenticated: 'CSRF token required',
-  unavailable: 'IDE unavailable',
+  unavailable: 'Quota unavailable',
 };
 
 export const AntigravityUsageSection: React.FC<Props> = ({ config, status, onChange, onRefresh }) => {
   const models = status.snapshot?.models ?? [];
 
   return (
+    <>
     <UsageProviderPanel
       title='Antigravity IDE Usage'
       subtitle={
         <>
-          Tracks per-model quota in the Antigravity IDE. The endpoint is local — readings only
-          refresh while the IDE is running.
+          {status.snapshot?.source === 'cli' ? 'Quota for the account signed in to Antigravity CLI.' : 'Tracks quota from the running IDE or the signed-in Antigravity CLI.'}
         </>
       }
       state={status.state}
@@ -87,7 +88,7 @@ export const AntigravityUsageSection: React.FC<Props> = ({ config, status, onCha
                         fillClass={quotaFillClass(remaining)}
                       />
                       <span className='text-xs text-muted shrink-0 tabular-nums'>
-                        {Math.round(remaining)}% · resets {formatRelativeReset(m.resetsAt)}
+                        {Math.round(remaining)}%{m.resetsAt !== null && ' · resets ' + formatRelativeReset(m.resetsAt)}
                       </span>
                     </div>
                   </div>
@@ -122,12 +123,28 @@ export const AntigravityUsageSection: React.FC<Props> = ({ config, status, onCha
             fallbackSec={300}
             onChange={(intervalMs) => onChange({ intervalMs })}
           />
-          <p className='mt-3 text-xs text-faint'>
+          {status.snapshot?.source !== 'cli' && <p className='mt-3 text-xs text-faint'>
             The bubble surfaces just two models — Claude Opus 4.6 and Gemini 3.5 Flash (High). All
             other models stay visible in the list above.
-          </p>
+          </p>}
         </>
       )}
     </UsageProviderPanel>
+    <SettingRow
+      className='mt-4'
+      title='Antigravity Weekly Scheduler'
+      description={<>
+        Send one short Gemini message when a fresh weekly allowance is available.
+        Uses real quota and runs on quota checks while Agent Pulse is open.
+        {!config.enabled && ' Enable usage tracking to run the scheduler.'}
+        {config.weeklyOpenerEnabled && status.weeklyOpenerMessage && <span className='block mt-1'>{status.weeklyOpenerMessage}</span>}
+      </>}
+      control={<GlassToggle
+        checked={config.weeklyOpenerEnabled === true}
+        onChange={(weeklyOpenerEnabled) => onChange({ weeklyOpenerEnabled })}
+        label='Enable Antigravity weekly scheduler'
+      />}
+    />
+    </>
   );
 };

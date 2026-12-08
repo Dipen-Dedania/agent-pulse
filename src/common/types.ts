@@ -455,12 +455,13 @@ export interface AntigravityModelWindow {
   modelKey: string;         // stable key, e.g. "claude-opus-4-6-thinking"
   displayName: string;      // user-facing, e.g. "Claude Opus 4.6 (Thinking)"
   utilization: number;      // 0–100 (= (1 − remainingFraction) × 100)
-  resetsAt: number;         // ms epoch
+  resetsAt: number | null;         // ms epoch
   recommended?: boolean;
   exhausted?: boolean;      // true when remainingFraction was 0 or omitted (proto default)
 }
 
 export interface AntigravityUsageSnapshot {
+  source?: 'cli' | 'ide';
   models: AntigravityModelWindow[];
 }
 
@@ -469,6 +470,7 @@ export interface AntigravityUsageSnapshot {
 export type AntigravityUsageNudgeFlags = Record<string, boolean>;
 
 export interface AntigravityUsageStatus {
+  weeklyOpenerMessage?: string;
   state: UsageState;
   snapshot?: AntigravityUsageSnapshot;
   lastUpdated?: number;

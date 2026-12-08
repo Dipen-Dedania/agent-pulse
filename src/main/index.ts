@@ -211,8 +211,8 @@ class AgentPulseApp {
     };
     this.tooltipManager = new TooltipManager();
     this.tourManager = new TourManager();
-    // Tour ends (finished or skipped) → never auto-offer it again, land the
-    // user on Settings where the setup checklist takes over the narrative.
+    // Tour ends (finished or skipped): refocus the existing window without
+    // changing the originating tab or acknowledging the separate welcome page.
     this.tourManager.onFinished = (completed) => {
       this.userConfig.tour = {
         ...this.userConfig.tour,
@@ -222,8 +222,7 @@ class AgentPulseApp {
       saveConfig(this.userConfig);
       this.broadcastTourState();
       this.showSettings();
-      // The splash listens for this and navigates itself to the Settings view
-      // (Hooks tab), where the setup checklist is waiting.
+      // Notify any tour observers; navigation remains owned by the tab shell.
       for (const win of BrowserWindow.getAllWindows()) {
         if (!win.isDestroyed()) win.webContents.send('tour:completed', { completed });
       }
@@ -1264,6 +1263,13 @@ class AgentPulseApp {
     // `tour:start`, `tour:demo-state`, `tour:card-measured`, and `tour:finish`
     // are owned by TourManager.init(); only the persisted state lives here.
     ipcMain.handle('tour:get-state', (): TourState => this.projectTourState());
+    ipcMain.handle('home:get-statuses', () => this.stateManager.getAllStatuses());
+    ipcMain.handle('home:get-bridge-state', () => this.bridgeServer.isListening());
+    ipcMain.handle('welcome:get-state', () => this.userConfig.tour.hasSeenWelcome);
+    ipcMain.handle('welcome:complete', () => {
+      this.userConfig.tour.hasSeenWelcome = true;
+      saveConfig(this.userConfig);
+    });
 
     ipcMain.handle('tour:set-setup-dismissed', (_event, dismissed: boolean) => {
       this.userConfig.tour = { ...this.userConfig.tour, setupDismissed: !!dismissed };

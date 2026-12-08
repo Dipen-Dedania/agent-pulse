@@ -61,9 +61,10 @@ export const Tabs: React.FC<{
   tone?: keyof typeof TONES;
   /** Stretch to the container width and let the pills share it. */
   fill?: boolean;
+  preserveLabels?: boolean;
   className?: string;
   ariaLabel?: string;
-}> = ({ tabs, value, onChange, tone = 'glass', fill = false, className = '', ariaLabel }) => {
+}> = ({ tabs, value, onChange, tone = 'glass', fill = false, preserveLabels = false, className = '', ariaLabel }) => {
   const groupId = useId();
   const toneStyle = TONES[tone];
 
@@ -75,7 +76,7 @@ export const Tabs: React.FC<{
   const trackRef = useRef<HTMLDivElement>(null);
   const fullWidth = useRef<number | null>(null);
   const [compact, setCompact] = useState(false);
-  const collapsible = tabs.some((t) => t.icon);
+  const collapsible = !preserveLabels && tabs.some((t) => t.icon);
 
   useLayoutEffect(() => {
     const el = trackRef.current;
@@ -100,6 +101,18 @@ export const Tabs: React.FC<{
       ref={trackRef}
       role='tablist'
       aria-label={ariaLabel}
+      onKeyDown={(event) => {
+        const index = tabs.findIndex((t) => t.value === value);
+        const next = event.key === 'ArrowRight' ? (index + 1) % tabs.length
+          : event.key === 'ArrowLeft' ? (index - 1 + tabs.length) % tabs.length
+          : event.key === 'Home' ? 0 : event.key === 'End' ? tabs.length - 1 : -1;
+        if (next < 0) return;
+        event.preventDefault();
+        onChange(tabs[next].value);
+        const button = trackRef.current?.querySelectorAll<HTMLButtonElement>('[role="tab"]')[next];
+        button?.focus();
+        button?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+      }}
       className={`flex gap-1 p-1 ${fill ? 'w-full' : ''} ${className}`}
     >
       {tabs.map((tab) => {
@@ -110,10 +123,11 @@ export const Tabs: React.FC<{
             key={tab.value}
             role='tab'
             aria-selected={active}
+            tabIndex={active ? 0 : -1}
             onClick={() => onChange(tab.value)}
             whileTap={{ scale: 0.97 }}
             transition={snappy}
-            className={`relative ${iconOnly ? 'px-3' : 'px-4'} py-1.5 rounded-lg text-sm font-medium cursor-pointer transition-colors ${
+            className={`relative ${preserveLabels ? 'px-2' : iconOnly ? 'px-3' : 'px-4'} py-1.5 rounded-lg text-sm font-medium cursor-pointer transition-colors ${
               fill ? 'flex-auto' : ''
             } ${active ? toneStyle.text : 'text-muted hover:text-strong'}`}
           >
@@ -125,7 +139,7 @@ export const Tabs: React.FC<{
               />
             )}
             <span
-              className={`relative z-10 inline-flex items-center gap-2 ${fill ? 'justify-center w-full' : ''}`}
+              className={`relative z-10 inline-flex items-center ${preserveLabels ? 'gap-1.5' : 'gap-2'} ${fill ? 'justify-center w-full' : ''}`}
             >
               {tab.icon && (
                 <span aria-hidden='true' className='shrink-0 w-4 h-4 [&>svg]:w-full [&>svg]:h-full'>

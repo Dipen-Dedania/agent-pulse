@@ -1,15 +1,16 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Bubble } from './components/Bubble/Bubble';
 import { SettingsPanel } from './components/Settings/SettingsPanel';
-import { TooltipOverlay, Tooltip, AnimatedLogo } from './components/Shared';
+import { TooltipOverlay, AnimatedLogo, Button } from './components/Shared';
 import { TourCard } from './components/Tour/TourCard';
 import { ScreenEdgeOverlay } from './components/ScreenEdge/ScreenEdgeOverlay';
 import { WindowChrome } from './components/Chrome/WindowChrome';
 import { BootGate } from './BootGate';
 import { bootMark, signalFirstPaint } from './boot-marks';
-import { ToolId, TourState } from '../common/types';
-import { AnimatePresence, motion, MotionConfig, Transition, Variants } from 'framer-motion';
-import { gentle, listContainer, listItem, tabContent, tabContentTransition } from './motion';
+import { ToolId } from '../common/types';
+import { initialAppTab, type AppTab } from '../common/app-navigation';
+import { motion, MotionConfig, Transition, Variants } from 'framer-motion';
+import { gentle, listContainer, listItem } from './motion';
 
 // The hero's feature-card stagger reuses `listContainer`'s cadence but waits
 // for the hero text above to settle first — a local spread, not a new token.
@@ -169,54 +170,14 @@ const FeatureCard: React.FC<{ feature: Feature }> = ({ feature }) => (
   </motion.div>
 );
 
-// The splash/landing hero shown when the Settings window loads its bare URL.
-// Doubles as the welcome sheet: on first run the tour is the primary CTA, and
-// it stays re-runnable from here forever (Raycast's "Show Onboarding" pattern).
+// First-launch introduction; returning users go directly to the dashboard.
 const Landing: React.FC<{ onConfigure: () => void }> = ({ onConfigure }) => {
-  const [tourState, setTourState] = useState<TourState | null>(null);
-
   useEffect(() => { bootMark('landing-mounted'); }, []);
-
-  useEffect(() => {
-    let cancelled = false;
-    window.electron
-      .invoke('tour:get-state')
-      .then((s: TourState) => {
-        if (!cancelled) setTourState(s);
-      })
-      .catch(() => {
-        /* tour unavailable — render the plain splash */
-      });
-    const handler = (_e: unknown, s: TourState) => setTourState(s);
-    window.electron.on('tour:state-updated', handler);
-    return () => {
-      cancelled = true;
-      window.electron.off('tour:state-updated', handler);
-    };
-  }, []);
-
-  // Tour ended while we're on the splash — hand off to Settings (Hooks tab),
-  // where the setup checklist continues the story.
-  useEffect(() => {
-    const handler = () => onConfigure();
-    window.electron.on('tour:completed', handler);
-    return () => window.electron.off('tour:completed', handler);
-  }, [onConfigure]);
-
   const startTour = () => window.electron.send('tour:start');
-  // Until the state loads, assume returning user so the CTA never flashes
-  // from "Configure Tools" to the tour variant on a seasoned install.
-  const firstRun = tourState ? !tourState.hasSeenTour : false;
-
-  const primaryClass =
-    'px-8 py-4 bg-strong text-base font-bold rounded-full hover:opacity-90 transition-all hover:scale-105 active:scale-95 shadow-xl shadow-black/10 cursor-pointer';
-  const secondaryClass =
-    'px-6 py-3 rounded-full text-sm font-semibold text-body border border-edge hover:border-edge-strong hover:text-strong transition-all hover:scale-105 active:scale-95 cursor-pointer';
-
   // The liquid wallpaper the glass feature cards blur against comes from the
   // enclosing WindowChrome (see .settings-liquid-bg in index.css).
   return (
-    <div className='h-full w-full text-body flex items-center justify-center font-sans overflow-hidden relative py-5'>
+    <div className='h-full w-full text-body flex items-center justify-center font-sans overflow-y-auto relative py-5'>
       {/* Accent glows for "Enterprise" feel, now layered over the mesh. Toned
           down in light mode so they tint the pastel base instead of muddying it. */}
       <div className='absolute top-[-10%] left-[-10%] w-[40%] h-[40%] bg-blue-600/20 light:bg-blue-500/10 blur-[120px] rounded-full pointer-events-none' />
@@ -242,11 +203,6 @@ const Landing: React.FC<{ onConfigure: () => void }> = ({ onConfigure }) => {
             Stop tab-switching. Start observing.
           </span>
         </p>
-        <p className='text-faint text-sm flex items-center gap-2 mb-8 justify-center'>
-          <span className='w-2 h-2 bg-green-500 rounded-full animate-pulse' />
-          Status Bridge Active
-        </p>
-
         <motion.div
           className='grid grid-cols-2 sm:grid-cols-3 gap-2.5 mb-10'
           variants={heroFeatureGrid}
@@ -259,66 +215,34 @@ const Landing: React.FC<{ onConfigure: () => void }> = ({ onConfigure }) => {
         </motion.div>
 
         <div className='flex flex-col sm:flex-row gap-4 justify-center items-center'>
-          {firstRun ? (
-            <>
-              <button onClick={startTour} className={primaryClass}>
-                Show me how it works
-              </button>
-              <button onClick={onConfigure} className={secondaryClass}>
-                Configure Tools
-              </button>
-            </>
-          ) : (
-            <>
-              <button onClick={onConfigure} className={primaryClass}>
-                Configure Tools
-              </button>
-              <Tooltip content='Replay the welcome tour'>
-                <button
-                  onClick={startTour}
-                  className={secondaryClass}
-                >
-                  <span className='flex items-center gap-2'>
-                    <svg
-                      viewBox='0 0 24 24'
-                      className='w-3.5 h-3.5'
-                      fill='currentColor'
-                    >
-                      <path d='M8 5v14l11-7z' />
-                    </svg>
-                    Welcome tour
-                  </span>
-                </button>
-              </Tooltip>
-            </>
-          )}
+          <Button onClick={onConfigure}>Continue to Home</Button>
+          <Button variant='secondary' onClick={startTour}>Quick tour</Button>
         </div>
       </motion.div>
     </div>
   );
 };
 
-// The two views the framed (Settings) window switches between in place.
-type FramedView = 'landing' | 'settings';
+// Resolve welcome only after boot IPC is ready. Tour replay never navigates.
+export const FramedContent: React.FC<{ initialTab?: AppTab }> = ({ initialTab }) => {
+  const [welcome, setWelcome] = useState<boolean | null>(initialTab ? false : null);
+  const [error, setError] = useState(false);
+  const load = () => {
+    setError(false);
+    window.electron.invoke('welcome:get-state').then((seen: boolean) => setWelcome(!seen)).catch(() => setError(true));
+  };
+  useEffect(() => { if (!initialTab) load(); }, [initialTab]);
+  if (welcome === null) return <div className='p-6 text-muted'>{error ? <Button onClick={load}>Retry opening Home</Button> : 'Opening Agent Pulse…'}</div>;
+  if (!welcome) return <SettingsPanel initialTab={initialTab ?? 'home'} />;
+  return <>{error && <p role='alert' className='text-danger px-6'>Could not save your welcome preference. Please try Continue to Home again.</p>}<Landing onConfigure={() => {
+    window.electron.invoke('welcome:complete').then(() => setWelcome(false)).catch(() => setError(true));
+  }} /></>;
+};
 
 const App: React.FC = () => {
   const params = new URLSearchParams(window.location.search);
   const toolId = (params.get('toolId') as ToolId) || null;
   const view = params.get('view');
-
-  // Landing ↔ Settings is an in-page switch, not a navigation: a reload would
-  // re-parse the whole bundle and replay the splash. The URL is still kept
-  // truthful so a manual reload (and the existing `?view=settings` deep link)
-  // land on the same view.
-  const [framedView, setFramedView] = useState<FramedView>(view === 'settings' ? 'settings' : 'landing');
-  const navigate = useCallback((next: FramedView) => {
-    setFramedView(next);
-    try {
-      window.history.replaceState(null, '', next === 'settings' ? '?view=settings' : window.location.pathname);
-    } catch {
-      // file:// documents may refuse history changes; only the reload target suffers.
-    }
-  }, []);
 
   // Framed window only: the settings window is created hidden behind the
   // floating logo splash. Two frames after the first commit the pixels are
@@ -362,25 +286,7 @@ const App: React.FC = () => {
   return (
     <MotionConfig reducedMotion='user'>
       <WindowChrome>
-        <AnimatePresence mode='wait' initial={false}>
-          <motion.div
-            key={framedView}
-            className='h-full'
-            variants={tabContent}
-            initial='initial'
-            animate='animate'
-            exit='exit'
-            transition={tabContentTransition}
-          >
-            {framedView === 'settings' ? (
-              <BootGate>
-                <SettingsPanel onBack={() => navigate('landing')} />
-              </BootGate>
-            ) : (
-              <Landing onConfigure={() => navigate('settings')} />
-            )}
-          </motion.div>
-        </AnimatePresence>
+        <BootGate><FramedContent initialTab={initialAppTab(view, params.get('tab'))} /></BootGate>
       </WindowChrome>
     </MotionConfig>
   );

@@ -1,5 +1,17 @@
 import { describe, it, expect } from 'vitest';
-import { migrateAttention, migrateBacklogPopulation, migrateBubble, migrateCodexStatusLine, migrateDetectionCache, migrateMascots, migrateScheduler, SchedulerConfig } from '../user-config';
+import { migrateAttention, migrateBacklogPopulation, migrateBubble, migrateCodexStatusLine, migrateDetectionCache, migrateMascots, migrateScheduler, migrateTour, SchedulerConfig } from '../user-config';
+
+describe('welcome migration', () => {
+  it('shows welcome for a new install, but skips it for legacy installs regardless of tour completion', () => {
+    expect(migrateTour(undefined).hasSeenWelcome).toBe(false);
+    expect(migrateTour(undefined, true).hasSeenWelcome).toBe(true);
+    expect(migrateTour({ hasSeenTour: false }, true).hasSeenWelcome).toBe(true);
+  });
+  it('preserves an explicit pending or completed welcome across restarts', () => {
+    expect(migrateTour({ hasSeenWelcome: false }, true).hasSeenWelcome).toBe(false);
+    expect(migrateTour({ hasSeenWelcome: true }, true).hasSeenWelcome).toBe(true);
+  });
+});
 
 describe('migrateDetectionCache', () => {
   it('returns null for missing, non-object, or structurally broken input', () => {

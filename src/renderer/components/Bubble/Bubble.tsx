@@ -176,7 +176,7 @@ function copilotTooltipLines(status: CopilotUsageStatus): string[] {
 
 function antigravityTooltipLines(status: AntigravityUsageStatus, visible: AntigravityModelWindow[]): string[] {
   if (status.state === 'ok' && visible.length > 0) {
-    return visible.map((m) => `${m.displayName} · ${Math.round(100 - m.utilization)}% · resets ${formatRelativeReset(m.resetsAt)}`);
+    return visible.map((m) => `${m.displayName} · ${Math.round(100 - m.utilization)}%${m.resetsAt === null ? '' : ' · resets ' + formatRelativeReset(m.resetsAt)}`);
   }
   if (status.state === 'ok') return ['No gated quotas reported.'];
   return [status.message ?? `Antigravity usage: ${status.state}`];
@@ -186,6 +186,7 @@ function antigravityTooltipLines(status: AntigravityUsageStatus, visible: Antigr
 // and the tooltip so both stay in sync.
 function visibleAntigravityModels(status: AntigravityUsageStatus): AntigravityModelWindow[] {
   if (status.state !== 'ok' || !status.snapshot) return [];
+  if (status.snapshot.source === 'cli') return status.snapshot.models.slice(0, 2);
   return BUBBLE_MODEL_MATCHERS
     .map((re) => status.snapshot!.models.find((m) => re.test(m.displayName) || re.test(m.modelKey)))
     .filter((m): m is AntigravityModelWindow => !!m);

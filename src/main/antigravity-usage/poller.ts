@@ -14,8 +14,10 @@
 //   3. The response carries quotas for many models. We evaluate cap and
 //      nudge notifications per model, deduped by model+resetsAt.
 
-import { BrowserWindow, Notification, ipcMain } from 'electron';
+import path from 'path';
+import { app, BrowserWindow, Notification, ipcMain } from 'electron';
 import https from 'https';
+import type { IncomingHttpHeaders } from 'http';
 import { logger } from '../../common/logger';
 import {
   AntigravityUsageStatus,
@@ -24,6 +26,8 @@ import {
   AntigravityModelWindow,
 } from '../../common/types';
 import { AntigravityUsageConfig } from '../user-config';
+import { isUnopenedGeminiWeek, openGeminiWeek } from '../scheduler/antigravity-opener';
+import { readCliQuota } from './cli';
 import { readCsrfToken } from './credentials';
 import { parseModelsResponse } from './parse';
 import { encodeJsonRequest, extractJsonData, extractTrailers } from './grpc-web';
@@ -90,6 +94,7 @@ export class AntigravityUsagePoller {
 
   public applyConfig(config: AntigravityUsageConfig) {
     const wasEnabled = this.config.enabled;
+    const openerJustEnabled = !this.config.weeklyOpenerEnabled && config.weeklyOpenerEnabled === true;
     this.config = config;
     this.currentDelayMs = Math.max(MIN_INTERVAL_MS, config.intervalMs);
 
@@ -98,6 +103,8 @@ export class AntigravityUsagePoller {
     } else if (wasEnabled && !this.config.enabled) {
       this.stop();
       this.setStatus({ state: 'unknown', message: 'Tracking disabled.' });
+    } else if (this.config.enabled && openerJustEnabled) {
+      this.refreshNow();
     } else if (this.config.enabled) {
       if (this.status.state !== 'unauthenticated' && this.status.state !== 'unavailable') {
         this.scheduleNext(Math.max(MIN_INTERVAL_MS, config.intervalMs));
@@ -128,32 +135,30 @@ export class AntigravityUsagePoller {
   private async poll() {
     if (this.stopped || !this.config.enabled) return;
 
+    if (this.config.weeklyOpenerEnabled === true) {
+      await this.pollCli('Weekly scheduling requires CLI quota readings.');
+      return;
+    }
+
     const creds = await readCsrfToken();
     if (!creds.ok) {
       logger.warn(`[AntigravityUsagePoller] credentials unavailable (${creds.reason}): ${creds.detail}`);
-      this.setStatus({
-        state: 'unauthenticated',
-        message: 'Could not find a CSRF token and port in the Antigravity log. Restart the IDE so it writes a fresh one.',
-      });
-      // Retry on the normal interval — a token will appear as soon as the
-      // IDE starts and writes its Args line.
-      this.scheduleNext(Math.max(60_000, this.config.intervalMs));
+      await this.pollCli('No credentials for the current IDE launch.');
       return;
     }
 
     try {
-      const { status, body } = await this.request(creds.token, creds.port);
+      const { status, headers, body } = await this.request(creds.token, creds.port);
 
-      if (status === 401 || status === 403) {
+      const metadata = { ...headers, ...extractTrailers(body) };
+      const grpcStatus = metadata['grpc-status'];
+      if (status === 401 || status === 403 || grpcStatus === '16' || grpcStatus === '7') {
         logger.warn(`[AntigravityUsagePoller] ${status} unauthorized — pausing until manual refresh`);
-        this.setStatus({
-          state: 'unauthenticated',
-          message: 'Antigravity rejected the CSRF token. Update it and click Refresh.',
-        });
+        await this.pollCli('Antigravity rejected the IDE usage credentials.');
         return;
       }
 
-      if (status === 429) {
+      if (status === 429 || grpcStatus === '8') {
         const next = Math.min(this.currentDelayMs * 2, RATE_LIMIT_CAP_MS);
         logger.warn(`[AntigravityUsagePoller] 429 rate-limited; backing off to ${next}ms`);
         this.setStatus({
@@ -191,10 +196,8 @@ export class AntigravityUsagePoller {
       }
 
       // Even on a 200, a non-zero gRPC status in the trailer means logical failure.
-      const trailers = extractTrailers(body);
-      const grpcStatus = trailers['grpc-status'];
       if (grpcStatus && grpcStatus !== '0') {
-        const msg = trailers['grpc-message'] || `grpc-status=${grpcStatus}`;
+        const msg = metadata['grpc-message'] || `grpc-status=${grpcStatus}`;
         logger.warn(`[AntigravityUsagePoller] gRPC error: ${msg}`);
         this.setStatus({
           state: 'unavailable',
@@ -207,8 +210,7 @@ export class AntigravityUsagePoller {
       const json = extractJsonData(body);
       const snapshot = parseModelsResponse(json);
       if (!snapshot) {
-        const preview = JSON.stringify(json)?.slice(0, 300);
-        logger.warn('[AntigravityUsagePoller] response shape unrecognized:', preview);
+        logger.warn('[AntigravityUsagePoller] response shape unrecognized');
         this.setStatus({
           state: 'unavailable',
           message: 'Antigravity usage endpoint returned an unexpected shape.',
@@ -217,15 +219,7 @@ export class AntigravityUsagePoller {
         return;
       }
 
-      this.currentDelayMs = Math.max(MIN_INTERVAL_MS, this.config.intervalMs);
-      const nudgeActive = this.evaluateAndNotify(snapshot);
-      this.setStatus({
-        state: 'ok',
-        snapshot,
-        lastUpdated: Date.now(),
-        nudgeActive,
-      });
-      this.scheduleNext(this.currentDelayMs);
+      this.publishSnapshot(snapshot);
     } catch (e: any) {
       const code = e?.code ?? '';
       if (code === 'ECONNREFUSED' || code === 'ECONNRESET' || code === 'EHOSTUNREACH') {
@@ -253,7 +247,46 @@ export class AntigravityUsagePoller {
     }
   }
 
-  private request(csrfToken: string, port: number): Promise<{ status: number; body: Buffer }> {
+  private async pollCli(reason: string) {
+    try {
+      this.publishSnapshot(await readCliQuota());
+    } catch (error) {
+      if (this.stopped || !this.config.enabled) return;
+      const detail = error instanceof Error ? error.message : 'Unable to read CLI quota.';
+      this.setStatus({ state: 'unavailable', message: reason + ' ' + detail });
+      this.scheduleNext(Math.max(MIN_INTERVAL_MS, this.config.intervalMs));
+    }
+  }
+
+  private publishSnapshot(snapshot: AntigravityUsageSnapshot) {
+    if (this.stopped || !this.config.enabled) return;
+    const nudgeActive = this.evaluateAndNotify(snapshot);
+    this.setStatus({ state: 'ok', snapshot, lastUpdated: Date.now(), nudgeActive });
+    this.scheduleNext(Math.max(MIN_INTERVAL_MS, this.config.intervalMs));
+    if (this.config.weeklyOpenerEnabled === true && isUnopenedGeminiWeek(snapshot, Date.now())) {
+      void this.tryWeeklyOpener();
+    }
+  }
+
+  private async tryWeeklyOpener() {
+    let message: string;
+    let refresh = false;
+    try {
+      const result = await openGeminiWeek(path.join(app.getPath('userData'), 'gemini-weekly-opener'));
+      if (result === 'already-attempted' && this.status.weeklyOpenerMessage) return;
+      refresh = result === 'sent';
+      message = result === 'sent' ? 'Weekly ping sent.'
+        : result === 'unconfirmed' ? 'Ping attempted. Gemini did not confirm completion.'
+        : 'A weekly ping was already attempted in the past seven days.';
+    } catch {
+      message = 'Could not save the weekly attempt. No ping was sent.';
+    }
+    if (this.stopped || !this.config.enabled || !this.config.weeklyOpenerEnabled) return;
+    this.setStatus({ ...this.status, weeklyOpenerMessage: message });
+    if (refresh) this.refreshNow();
+  }
+
+  private request(csrfToken: string, port: number): Promise<{ status: number; headers: IncomingHttpHeaders; body: Buffer }> {
     return new Promise((resolve, reject) => {
       const payload = encodeJsonRequest({});
       const req = https.request(
@@ -279,7 +312,7 @@ export class AntigravityUsagePoller {
           const chunks: Buffer[] = [];
           res.on('data', (c: Buffer) => chunks.push(c));
           res.on('end', () => {
-            resolve({ status: res.statusCode ?? 0, body: Buffer.concat(chunks) });
+            resolve({ status: res.statusCode ?? 0, headers: res.headers, body: Buffer.concat(chunks) });
           });
           res.on('error', reject);
         },
@@ -305,7 +338,7 @@ export class AntigravityUsagePoller {
   }
 
   private setStatus(status: AntigravityUsageStatus) {
-    this.status = status;
+    this.status = { weeklyOpenerMessage: this.status.weeklyOpenerMessage, ...status };
     this.broadcast();
   }
 
@@ -327,7 +360,7 @@ export class AntigravityUsagePoller {
     const flags: AntigravityUsageNudgeFlags = {};
     for (const model of snapshot.models) {
       const remaining = 100 - model.utilization;
-      const msUntilReset = model.resetsAt - Date.now();
+      const msUntilReset = model.resetsAt === null ? 0 : model.resetsAt - Date.now();
 
       if (this.config.capWarning.enabled && remaining <= this.config.capWarning.threshold) {
         this.fireCapWarning(model, remaining);
@@ -378,7 +411,8 @@ export class AntigravityUsagePoller {
   }
 }
 
-function formatRelative(targetMs: number): string {
+function formatRelative(targetMs: number | null): string {
+  if (targetMs === null) return 'at an unknown time';
   const diff = targetMs - Date.now();
   if (diff <= 0) return 'now';
   const mins = Math.round(diff / 60_000);

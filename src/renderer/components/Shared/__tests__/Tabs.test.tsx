@@ -8,6 +8,17 @@ const TABS = [
 ];
 
 describe('Tabs', () => {
+  it('supports arrow-key navigation with a single tab stop', () => {
+    const onChange = vi.fn();
+    Element.prototype.scrollIntoView = vi.fn();
+    render(<Tabs tabs={TABS} value='a' onChange={onChange} preserveLabels />);
+    const [alpha, beta] = screen.getAllByRole('tab');
+    expect(alpha.tabIndex).toBe(0);
+    expect(beta.tabIndex).toBe(-1);
+    fireEvent.keyDown(alpha, { key: 'ArrowRight' });
+    expect(onChange).toHaveBeenCalledWith('b');
+    expect(document.activeElement).toBe(beta);
+  });
   it('renders a tablist with aria-selected on the active tab and fires onChange', () => {
     const onChange = vi.fn();
     render(<Tabs tabs={TABS} value='a' onChange={onChange} ariaLabel='Sections' />);

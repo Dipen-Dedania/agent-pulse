@@ -106,6 +106,7 @@ const DoneFilterChips: React.FC<{
 // useBacklogSync so the scheduler section's glance stays live even when this
 // tab isn't mounted.
 interface BacklogBoardTabProps {
+  initialIntent?: 'review' | 'scheduler' | `card:${string}`;
   /** Launches the in-panel guided tour (owned by SettingsPanel). */
   onStartTour?: () => void;
   /**
@@ -122,31 +123,45 @@ interface BacklogBoardTabProps {
 
 export const BacklogBoardTab: React.FC<BacklogBoardTabProps> = ({
   onStartTour,
+  initialIntent,
   schedulerConfig = null,
   onSchedulerConfigChange,
   populationConfig = null,
   onPopulationConfigChange,
 }) => {
   const store = useBacklogStore();
+  const boardRef = React.useRef<HTMLDivElement>(null);
+  const reviewRevealed = React.useRef(false);
+  useEffect(() => {
+    if (initialIntent !== 'review' || !store.loaded || reviewRevealed.current) return;
+    const frame = requestAnimationFrame(() => {
+      const target = boardRef.current?.querySelector<HTMLElement>('[data-tour="backlog-col-done"]');
+      if (!target) return;
+      reviewRevealed.current = true;
+      target.scrollIntoView({ block: 'start' });
+      target.focus({ preventScroll: true });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [initialIntent, store.loaded]);
 
   const [projectFilter, setProjectFilter] = useState<string>('all');
   // History window — global (one control scopes the board) but applied only to
   // log-like columns; see RANGE_FILTERED_STATES. Deliberately NOT wired to the
   // Analytics range: changing what the board shows must not move the stats.
   const [range, setRange] = useState<BoardRange>(() =>
-    loadPref(RANGE_KEY, BOARD_RANGE_OPTIONS.map((o) => o.value), '30d'),
+    initialIntent === 'review' ? 'all' : loadPref(RANGE_KEY, BOARD_RANGE_OPTIONS.map((o) => o.value), '30d'),
   );
   // Done splits into categories that want different attention. Defaults to
   // 'all' rather than 'needs-review' so a research-only board never looks empty.
   const [doneFilter, setDoneFilter] = useState<DoneFilter>(() =>
-    loadPref(DONE_FILTER_KEY, DONE_FILTER_ORDER, 'all'),
+    initialIntent === 'review' ? 'needs-review' : loadPref(DONE_FILTER_KEY, DONE_FILTER_ORDER, 'all'),
   );
   const [editor, setEditor] = useState<{ open: boolean; card: BacklogCard | null }>({ open: false, card: null });
-  const [detailCard, setDetailCard] = useState<BacklogCard | null>(null);
+  const [detailCard, setDetailCard] = useState<BacklogCard | null>(() => initialIntent?.startsWith('card:') ? store.cards.find((card) => card.id === initialIntent.slice(5)) ?? null : null);
   const [importOpen, setImportOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
   // Which ⚙ Backlog settings tab to open with; null = closed.
-  const [settingsOpen, setSettingsOpen] = useState<BacklogSettingsTab | null>(null);
+  const [settingsOpen, setSettingsOpen] = useState<BacklogSettingsTab | null>(initialIntent === 'scheduler' ? 'scheduler' : null);
   const [dragCardId, setDragCardId] = useState<string | null>(null);
   // `${projectId}:${agent}` → default model (Claude: the project's
   // .claude/settings.json chain; Codex: ~/.codex/config.toml), so tiles can
@@ -505,7 +520,7 @@ export const BacklogBoardTab: React.FC<BacklogBoardTabProps> = ({
   return (
     // min-h fills the viewport below the panel header/tabs so the columns
     // stretch instead of hugging the top of a maximized window.
-    <div className='flex flex-col gap-5 min-h-[calc(100vh-16rem)]'>
+    <div ref={boardRef} className='flex flex-col gap-5 min-h-[calc(100vh-16rem)]'>
       {/* Header: glance + project filter + actions */}
       <div className='glass-primary p-4 flex flex-col gap-3'>
         <div className='flex items-center gap-3 flex-wrap'>

@@ -1,7 +1,7 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { formatUsd } from '../../../../common/pricing';
-import { AnimatedNumber, Eyebrow, Tooltip } from '../../Shared';
-import { useLifetimeTokens } from './useAnalytics';
+import { AnimatedNumber, Button, Eyebrow, Tooltip } from '../../Shared';
+import { refreshAnalytics, useLifetimeTokens } from './useAnalytics';
 import { Card, EmptyState, SkeletonLine, formatCompactNumber } from './shared';
 
 // One entry per token class, in the order they are drawn in the composition
@@ -23,8 +23,14 @@ function formatSince(ts: number): string {
 
 // Top-of-tab hero: every token recorded since Agent Pulse started tracking.
 // Deliberately ignores the range filter — it sits above it.
-export const LifetimeTokensCard: React.FC = () => {
-  const { data, loading } = useLifetimeTokens();
+export const LifetimeTokensCard: React.FC<{ compact?: boolean; onOpenAnalytics?: () => void }> = ({ compact = false, onOpenAnalytics }) => {
+  const { data, loading, refresh } = useLifetimeTokens();
+  useEffect(() => {
+    if (!compact) return;
+    // The query's TTL avoids repeated reads; no background interval on Home.
+    window.addEventListener('focus', refresh);
+    return () => window.removeEventListener('focus', refresh);
+  }, [compact, refresh]);
 
   if (loading && !data) {
     return (
@@ -34,13 +40,14 @@ export const LifetimeTokensCard: React.FC = () => {
     );
   }
   // Timeline unavailable — the banner above already explains why.
-  if (!data) return null;
+  if (!data) return compact ? <Card><Eyebrow>Tokens to date</Eyebrow><p className='text-sm text-muted my-2'>Token statistics unavailable.</p><Button size='sm' variant='secondary' onClick={refreshAnalytics}>Retry</Button></Card> : null;
 
   if (data.totalTokens === 0) {
     return (
       <Card>
         <Eyebrow className='mb-2'>Tokens to date</Eyebrow>
         <EmptyState message='No token usage recorded yet.' />
+        {compact && <Button size='sm' variant='ghost' onClick={onOpenAnalytics}>View analytics →</Button>}
       </Card>
     );
   }
@@ -67,6 +74,7 @@ export const LifetimeTokensCard: React.FC = () => {
           <p className='text-xl font-semibold text-ok font-mono tabular-nums leading-tight'>
             <AnimatedNumber value={data.costUsd} format={formatUsd} />
           </p>
+          {compact && <p className='text-xs text-muted mt-1'>List-price estimate, not your bill</p>}
         </div>
       </div>
 
@@ -78,7 +86,10 @@ export const LifetimeTokensCard: React.FC = () => {
         })}
       </div>
 
-      <div className='grid grid-cols-2 lg:grid-cols-4 gap-3'>
+      {compact ? <div className='flex items-center justify-between gap-2 flex-wrap'>
+        <div className='flex gap-3 flex-wrap'>{CLASSES.map((c) => <span key={c.key} className='text-xs text-muted inline-flex items-center gap-1'><span className={`w-2 h-2 rounded-full ${c.dot}`} />{c.label} {formatTokens(data[c.key])}</span>)}</div>
+        <div className='flex gap-1'><Button size='xs' variant='ghost' onClick={refreshAnalytics} disabled={loading}>Refresh</Button><Button size='xs' variant='ghost' onClick={onOpenAnalytics}>Analytics →</Button></div>
+      </div> : <div className='grid grid-cols-2 lg:grid-cols-4 gap-3'>
         {CLASSES.map((c) => {
           const value = data[c.key];
           const pct = (value / total) * 100;
@@ -99,7 +110,7 @@ export const LifetimeTokensCard: React.FC = () => {
             </div>
           );
         })}
-      </div>
+      </div>}
     </Card>
   );
 };

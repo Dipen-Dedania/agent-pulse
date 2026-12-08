@@ -1,3 +1,6 @@
+import { BridgeStatus } from '../Home/BridgeStatus';
+import type { AppTab } from '../../../common/app-navigation';
+import { HomeDashboard, type HomeIntent } from '../Home/HomeDashboard';
 import React, { useState, useEffect } from 'react';
 import { hasPendingUpdate } from '../../../common/updater-types';
 import { useUpdaterState } from '../../hooks/useUpdaterState';
@@ -252,11 +255,15 @@ const GuardrailsIcon: React.FC<IconProps> = (p) =>
 const UpdatesIcon: React.FC<IconProps> = (p) =>
   tabSvg(<><path d='M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8' /><path d='M21 3v5h-5' /></>, p);
 
+const HomeIcon: React.FC<IconProps> = (p) =>
+  tabSvg(<><path d='m3 10 9-7 9 7v10H3z' /><path d='M9 20v-7h6v7' /></>, p);
+
 // ── Settings Panel ────────────────────────────────────────────────────────────
 
-export type TabId = 'hooks' | 'bubble' | 'usage' | 'backlog' | 'analytics' | 'guardrails' | 'updates';
+export type TabId = AppTab;
 
 const TABS: { id: TabId; label: string; Icon: React.FC<IconProps>; description: string }[] = [
+  { id: 'home', label: 'Home', Icon: HomeIcon, description: 'Your AI coding team, at a glance.' },
   { id: 'hooks',      label: 'Hooks',      Icon: HooksIcon,      description: 'Manage which AI tools show a status bubble.' },
   { id: 'bubble',     label: 'Bubble',     Icon: BubbleIcon,     description: 'Size, screen position, and inactivity sound for the bubbles.' },
   { id: 'usage',      label: 'Plans & Limits', Icon: PlansIcon,  description: 'Monitor plan usage and configure each tool’s scheduler & status line.' },
@@ -266,7 +273,7 @@ const TABS: { id: TabId; label: string; Icon: React.FC<IconProps>; description: 
   { id: 'updates',    label: 'Updates',    Icon: UpdatesIcon,    description: 'Check for and install new versions of Agent Pulse.' },
 ];
 
-export const SettingsPanel: React.FC<{ onBack?: () => void }> = ({ onBack }) => {
+export const SettingsPanel: React.FC<{ initialTab?: TabId; onBack?: () => void }> = ({ initialTab = 'home' }) => {
   const [tools, setTools] = useState<Record<ToolId, ToolConfig>>(
     {} as Record<ToolId, ToolConfig>,
   );
@@ -300,7 +307,11 @@ export const SettingsPanel: React.FC<{ onBack?: () => void }> = ({ onBack }) => 
   const [codexSchedulerStatus, setCodexSchedulerStatus] = useState<SchedulerStatus>({
     mode: 'off', nextFireAt: null, nextEventKind: null, lastRun: null, openersToday: 0, windowResetsAt: null,
   });
-  const [activeTab, setActiveTab] = useState<TabId>('hooks');
+  const [backlogIntent, setBacklogIntent] = useState<'review' | 'scheduler' | `card:${string}` | undefined>();
+  const [activeTab, setActiveTab] = useState<TabId>(initialTab);
+  useEffect(() => {
+    try { window.history.replaceState(null, '', `?view=settings&tab=${activeTab}`); } catch { /* file URLs may forbid history changes */ }
+  }, [activeTab]);
   // Updater state drives the attention dot on the Updates tab so a new
   // version is visible from any tab, not only once Updates is opened.
   const [updaterState] = useUpdaterState();
@@ -359,12 +370,12 @@ export const SettingsPanel: React.FC<{ onBack?: () => void }> = ({ onBack }) => 
   // Auto-run once on the first Backlog-tab visit — but only after the first-run
   // bubble tour is done (guard against overlap) and only once per install.
   useEffect(() => {
-    if (activeTab !== 'backlog') return;
+    if (activeTab !== 'backlog' || backlogIntent) return;
     if (backlogAutoRanRef.current || backlogTourActive) return;
     if (!tourState || !tourState.hasSeenTour || tourState.hasSeenBacklogTour) return;
     backlogAutoRanRef.current = true;
     setBacklogTourActive(true);
-  }, [activeTab, tourState, backlogTourActive]);
+  }, [activeTab, tourState, backlogTourActive, backlogIntent]);
 
   const getBubbleStates = React.useCallback(async (
     config?: { enabledBubbles?: Partial<Record<ToolId, boolean>> },
@@ -872,66 +883,38 @@ export const SettingsPanel: React.FC<{ onBack?: () => void }> = ({ onBack }) => 
     }
   };
 
-  const handleBack = () => {
-    // In-app view switch when hosted by App (no reload); the navigation
-    // fallbacks remain for any other host.
-    if (onBack) {
-      onBack();
-      return;
-    }
-    if (window.history.length > 1) {
-      window.history.back();
-    } else {
-      window.location.href = window.location.pathname;
-    }
+  const scrollRef = React.useRef<HTMLDivElement>(null);
+  const navigate = (tab: TabId, intent?: HomeIntent) => {
+    setBacklogIntent(tab === 'backlog' && (intent === 'review' || intent === 'scheduler' || intent?.startsWith('card:')) ? intent as 'review' | 'scheduler' | `card:${string}` : undefined);
+    if (tab === 'usage' && intent && intent !== 'review' && intent !== 'scheduler' && !intent.startsWith('card:')) setUsageSubTab(intent as ToolId);
+    setActiveTab(tab);
+    scrollRef.current?.scrollTo({ top: 0 });
   };
 
   return (
-    <div className='h-full overflow-y-auto apple-scroll text-strong p-8 font-sans'>
-      {/* Header — the app logo, name and theme toggle live in the title bar
-          (components/Chrome), so this row is Back + the active section. */}
-      <div className='mb-6 flex items-start gap-3'>
-        <IconButton
-          size='lg'
-          tone='outline'
-          className='mt-1'
-          onClick={handleBack}
-          aria-label='Back'
-        >
-          <svg
-            xmlns='http://www.w3.org/2000/svg'
-            viewBox='0 0 20 20'
-            fill='currentColor'
-            className='w-4 h-4'
-          >
-            <path
-              fillRule='evenodd'
-              d='M12.79 5.23a.75.75 0 010 1.06L9.06 10l3.73 3.71a.75.75 0 11-1.06 1.06l-4.25-4.24a.75.75 0 010-1.06l4.25-4.24a.75.75 0 011.06 0z'
-              clipRule='evenodd'
-            />
-          </svg>
-        </IconButton>
-        <div className='flex-1'>
-          <h1 className='text-2xl font-bold tracking-tight'>{activeTabMeta.label}</h1>
+    <div ref={scrollRef} className='h-full overflow-y-auto apple-scroll text-strong px-5 pb-5 font-sans'>
+      <div className='sticky top-0 z-20 pt-3 pb-2 backdrop-blur-xl'>
+        <Tabs
+          className='glass-primary rounded-xl overflow-x-auto apple-scroll'
+          ariaLabel='App sections'
+          tone='glass'
+          preserveLabels
+          fill
+          tabs={TABS.map((t) => ({ value: t.id, label: t.label, icon: <t.Icon />, badge: t.id === 'updates' && updatePending }))}
+          value={activeTab}
+          onChange={(v) => navigate(v as TabId)}
+        />
+      </div>
+      <div className='my-4 flex items-center gap-3'>
+        <div className='flex-1 min-w-0'>
+          <div className='flex flex-wrap items-center gap-3'>
+            <h1 className='text-2xl font-bold tracking-tight'>{activeTabMeta.label}</h1>
+            {activeTab === 'home' && <BridgeStatus />}
+          </div>
           <p className='text-muted mt-1 text-sm'>{activeTabMeta.description}</p>
         </div>
+        <Button variant='secondary' size='sm' onClick={() => window.electron.send('tour:start')}>Quick tour</Button>
       </div>
-
-      {/* Tab navigation */}
-      <Tabs
-        className='glass-primary rounded-xl mb-8'
-        ariaLabel='Settings sections'
-        tone='glass'
-        fill
-        tabs={TABS.map((t) => ({
-          value: t.id,
-          label: t.label,
-          icon: <t.Icon />,
-          badge: t.id === 'updates' && updatePending,
-        }))}
-        value={activeTab}
-        onChange={(v) => setActiveTab(v as TabId)}
-      />
 
       {/* Tab body — cross-fades on tab switch (settle-in from below). Modals
           below stay outside so they aren't torn down when the tab changes. */}
@@ -944,6 +927,7 @@ export const SettingsPanel: React.FC<{ onBack?: () => void }> = ({ onBack }) => 
           exit='exit'
           transition={tabContentTransition}
         >
+      {activeTab === 'home' && <HomeDashboard tools={tools} loading={loading} usage={{ claude: usageStatus, codex: codexUsageStatus, cursor: cursorUsageStatus, copilot: copilotUsageStatus, antigravity: antigravityUsageStatus }} onNavigate={navigate} />}
       {activeTab === 'hooks' && (loading ? (
         <div className='flex items-center gap-3 text-muted'>
           <Spinner size='md' />
@@ -1249,6 +1233,7 @@ export const SettingsPanel: React.FC<{ onBack?: () => void }> = ({ onBack }) => 
 
       {activeTab === 'backlog' && (
         <BacklogBoardTab
+          initialIntent={backlogIntent}
           onStartTour={startBacklogTour}
           schedulerConfig={backlogSchedulerConfig}
           onSchedulerConfigChange={handleBacklogSchedulerConfigChange}

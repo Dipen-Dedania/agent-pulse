@@ -60,7 +60,7 @@ export const BoardColumn: React.FC<Props> = ({
         droppable && dragOver ? 'border-blue-400/70 bg-control/60' : ''
       }`}
     >
-      <div data-tour={dataTour}>
+      <div data-tour={dataTour} tabIndex={-1} className='scroll-mt-20'>
         <Eyebrow
           size='md'
           tone='muted'

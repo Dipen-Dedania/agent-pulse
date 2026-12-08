@@ -1,36 +1,3 @@
-// Antigravity IDE CSRF token + port resolver.
-//
-// The IDE writes its startup args to its main.log on every launch:
-//
-//   2026-04-10 17:54:47.943 [info] [LS Main] Args: --csrf_token <UUID>
-//     --extension_server_port 9100 --extension_server_csrf_token <UUID> ...
-//
-// We scan that log for the most recent `--csrf_token <UUID>` and use it
-// as the bearer for the gRPC-Web endpoint. The token rotates on every IDE
-// restart, so we re-read on every poll (cheap — local file, daily rotation
-// bounds file size).
-//
-// The language-server PORT is ALSO dynamic — it changes on every launch and
-// is NOT fixed at 5362 (that was just one session's port). The IDE logs it as:
-//
-//   [Auto-Restart] Port changed! Reloading all windows with URL: https://127.0.0.1:55950/
-//     Local:       https://127.0.0.1:55950/
-//
-// Both formats carry the same port, so we match the most recent
-// `https://127.0.0.1:<port>/` and connect there. Hardcoding the port is what
-// made usage tracking silently fail (ECONNREFUSED → "IDE not running") after
-// the IDE switched to dynamic ports.
-//
-// Critical regex detail: the Args line ALSO contains `--extension_server_csrf_token`
-// (a different token for a different server). We anchor the match on a
-// whitespace/start boundary before `--csrf_token` so the `server_csrf_token`
-// suffix can't match. There's a test for this.
-//
-// Log locations (Electron userData convention):
-//   Windows: %APPDATA%\Antigravity\logs\main.log
-//   macOS:   ~/Library/Application Support/Antigravity/logs/main.log
-//   Linux:   ~/.config/Antigravity/logs/main.log
-
 import fs from 'fs';
 import path from 'path';
 import os from 'os';
@@ -100,50 +67,24 @@ export function extractLatestPort(content: string): number | null {
   return last;
 }
 
-/**
- * Try the current log first; if it has no token (e.g. day just rolled over
- * and the IDE hasn't restarted), fall back to other files in the same dir,
- * most-recent first.
- */
-function findToken(
-  logDir: string,
-): { token: string; port: number | null; source: string } | null {
-  const current = path.join(logDir, 'main.log');
-  if (fs.existsSync(current)) {
-    try {
-      const content = fs.readFileSync(current, 'utf8');
-      const token = extractLatestToken(content);
-      if (token) return { token, port: extractLatestPort(content), source: current };
-    } catch {
-      // fall through to rotated files
+// Read one launch at a time. Recent releases omit --csrf_token entirely.
+export function latestLaunch(content: string): { token: string | null; port: number | null } | null {
+  let launch: { token: string | null; port: number | null } | null = null;
+  for (const line of content.split(/\r?\n/)) {
+    if (/\[LS Main\] Args:|^Spawning:|--csrf_token\s/.test(line)) {
+      launch = { token: extractLatestToken(line), port: null };
+    }
+    if (/Local:|Port changed!/.test(line)) {
+      const port = extractLatestPort(line);
+      if (port === null) continue;
+      if (!launch || (launch.port !== null && launch.port !== port)) {
+        launch = { token: null, port };
+      } else {
+        launch.port = port;
+      }
     }
   }
-
-  let entries: { name: string; mtime: number }[] = [];
-  try {
-    entries = fs
-      .readdirSync(logDir)
-      .filter((n) => n !== 'main.log' && /\.log(\.\d+|\.\d{4}-\d{2}-\d{2})?$|^main.*\.log$/i.test(n))
-      .map((name) => {
-        const stat = fs.statSync(path.join(logDir, name));
-        return { name, mtime: stat.mtimeMs };
-      })
-      .sort((a, b) => b.mtime - a.mtime);
-  } catch {
-    return null;
-  }
-
-  for (const { name } of entries) {
-    const p = path.join(logDir, name);
-    try {
-      const content = fs.readFileSync(p, 'utf8');
-      const token = extractLatestToken(content);
-      if (token) return { token, port: extractLatestPort(content), source: p };
-    } catch {
-      // ignore unreadable rotated file and continue
-    }
-  }
-  return null;
+  return launch;
 }
 
 export async function readCsrfToken(): Promise<CredentialsRead> {
@@ -157,22 +98,17 @@ export async function readCsrfToken(): Promise<CredentialsRead> {
   }
 
   try {
-    const found = findToken(logDir);
-    if (!found) {
-      return {
-        ok: false,
-        reason: 'missing',
-        detail: `No --csrf_token entry in ${logDir}. Restart Antigravity to write a fresh args line.`,
-      };
+    const files = fs.readdirSync(logDir)
+      .filter(name => /^main(?:[.-].*)?\.log$|^main\.log(?:\..+)?$/.test(name))
+      .map(name => ({ name, time: fs.statSync(path.join(logDir, name)).mtimeMs }))
+      .sort((a, b) => Number(b.name === 'main.log') - Number(a.name === 'main.log') || b.time - a.time);
+    for (const { name } of files) {
+      const launch = latestLaunch(fs.readFileSync(path.join(logDir, name), 'utf8'));
+      if (!launch) continue;
+      if (launch.token && launch.port) return { ok: true, token: launch.token, port: launch.port };
+      return { ok: false, reason: 'malformed', detail: 'Current IDE launch has no matching token and port.' };
     }
-    if (found.port === null) {
-      return {
-        ok: false,
-        reason: 'malformed',
-        detail: `Found a CSRF token in ${found.source} but no language-server port (https://127.0.0.1:<port>/). Restart Antigravity so it logs its port.`,
-      };
-    }
-    return { ok: true, token: found.token, port: found.port };
+    return { ok: false, reason: 'missing', detail: 'No Antigravity launch found.' };
   } catch (e: any) {
     return { ok: false, reason: 'error', detail: e?.message ?? String(e) };
   }

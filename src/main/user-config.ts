@@ -74,6 +74,7 @@ export interface CopilotUsageConfig {
 // the IDE's embedded language server) so polling is cheap but only works
 // while the IDE is running. Hard floor is 60s, default 5min.
 export interface AntigravityUsageConfig {
+  weeklyOpenerEnabled?: boolean;
   enabled: boolean;
   intervalMs: number;                  // hard floor 60_000 (1m) enforced by poller
   capWarning: UsageNotificationConfig;
@@ -125,9 +126,10 @@ export interface UpdaterConfig {
 
 // First-run tour + setup checklist. hasSeenTour flips on finish OR skip — the
 // tour must never re-trigger for returning users (it stays re-runnable from
-// the splash). firstEventAt is stamped once, on the first hook event this
+// Quick tour action). firstEventAt is stamped once, on the first hook event this
 // install ever receives, and drives the checklist's "first live status" item.
 export interface TourConfig {
+  hasSeenWelcome: boolean;      // independent of optional tour completion
   hasSeenTour: boolean;
   completedAt: number | null;    // null when skipped rather than finished
   firstEventAt: number | null;
@@ -262,6 +264,7 @@ const DEFAULTS: UserConfig = {
     nudge:      { enabled: false, threshold: 50 },
   },
   antigravityUsage: {
+    weeklyOpenerEnabled: false,
     enabled: true,
     intervalMs: 5 * 60 * 1000,
     capWarning: { enabled: true, threshold: 20 },
@@ -291,6 +294,7 @@ const DEFAULTS: UserConfig = {
     lastRunVersion: null,
   },
   tour: {
+    hasSeenWelcome: false,
     hasSeenTour: false,
     completedAt: null,
     firstEventAt: null,
@@ -735,13 +739,14 @@ export function migrateBubble(raw: unknown): BubbleConfig {
 
 // Validate a persisted tour block. Timestamps must be positive finite numbers
 // or null — a hand-edited value can't strand the checklist in a weird state.
-function migrateTour(raw: unknown): TourConfig {
+export function migrateTour(raw: unknown, existingInstall = false): TourConfig {
   const d = DEFAULTS.tour;
   const t = (raw && typeof raw === 'object' ? raw : {}) as Partial<TourConfig>;
   const ts = (v: unknown): number | null =>
     typeof v === 'number' && Number.isFinite(v) && v > 0 ? Math.floor(v) : null;
   return {
     hasSeenTour: typeof t.hasSeenTour === 'boolean' ? t.hasSeenTour : d.hasSeenTour,
+    hasSeenWelcome: typeof t.hasSeenWelcome === 'boolean' ? t.hasSeenWelcome : existingInstall,
     completedAt: ts(t.completedAt),
     firstEventAt: ts(t.firstEventAt),
     setupDismissed: typeof t.setupDismissed === 'boolean' ? t.setupDismissed : d.setupDismissed,
@@ -1014,6 +1019,7 @@ export function loadConfig(): UserConfig {
         antigravityUsage: {
           ...DEFAULTS.antigravityUsage,
           ...antigravityUsage,
+          weeklyOpenerEnabled: antigravityUsage.weeklyOpenerEnabled === true,
           capWarning: { ...DEFAULTS.antigravityUsage.capWarning, ...(antigravityUsage.capWarning ?? {}) },
           nudge:      { ...DEFAULTS.antigravityUsage.nudge,      ...(antigravityUsage.nudge ?? {}) },
         },
@@ -1032,7 +1038,7 @@ export function loadConfig(): UserConfig {
           lastCheckedAt: typeof updates.lastCheckedAt === 'number' ? updates.lastCheckedAt : null,
           lastRunVersion: typeof updates.lastRunVersion === 'string' && updates.lastRunVersion ? updates.lastRunVersion : null,
         },
-        tour: migrateTour(parsed.tour),
+        tour: migrateTour(parsed.tour, true),
         starNudge: migrateStarNudge(parsed.starNudge),
         scheduler: migrateScheduler(parsed.scheduler),
         codexScheduler: migrateScheduler(parsed.codexScheduler, DEFAULTS.codexScheduler),

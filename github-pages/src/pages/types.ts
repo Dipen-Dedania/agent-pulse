@@ -11,6 +11,13 @@ export interface PageSection {
   bullets?: string[];
   /** Numbered steps, rendered after paragraphs/bullets */
   steps?: string[];
+  figure?: {
+    src: string;
+    width: number;
+    height: number;
+    alt: string;
+    caption: string;
+  };
 }
 
 export interface PageComparisonRow {

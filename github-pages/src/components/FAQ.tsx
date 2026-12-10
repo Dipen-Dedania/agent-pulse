@@ -8,7 +8,6 @@
  */
 import { useEffect } from 'react';
 import { faqItems } from '../data/faq';
-import CopyCommand from './CopyCommand';
 
 /** Open the <details> named by the URL hash (on load and on in-page links). */
 function useOpenHashTarget() {
@@ -79,18 +78,10 @@ export default function FAQ() {
               {/* Answer */}
               <div className="px-6 pb-6 text-body-sm text-slate-blue">
                 <p>{item.answer}</p>
-                {item.steps && (
-                  <ol className="mt-3 list-decimal space-y-1.5 pl-5">
-                    {item.steps.map((step) => (
-                      <li key={step}>{step}</li>
-                    ))}
-                  </ol>
-                )}
-                {item.command && (
-                  <div className="mt-4">
-                    <p className="mb-2">{item.command.intro}</p>
-                    <CopyCommand label="$" command={item.command.text} />
-                  </div>
+                {item.link && (
+                  <a href={item.link.href} className="mt-3 inline-block text-signal-blue underline underline-offset-2">
+                    {item.link.label}
+                  </a>
                 )}
               </div>
             </details>

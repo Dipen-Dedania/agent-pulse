@@ -41,8 +41,23 @@ export const pageLinks: PageLink[] = [
     group: 'compare',
   },
   {
+    slug: 'codexbar-vs-agent-pulse',
+    label: 'CodexBar vs Agent Pulse',
+    group: 'compare',
+  },
+  {
+    slug: 'claude-pulse-vs-agent-pulse',
+    label: 'Claude Pulse vs Agent Pulse',
+    group: 'compare',
+  },
+  {
     slug: 'claude-code-5-hour-limit-reset',
     label: 'When does the Claude Code limit reset?',
+    group: 'guide',
+  },
+  {
+    slug: 'install-agent-pulse-mac',
+    label: 'Install Agent Pulse on your Mac',
     group: 'guide',
   },
 ];

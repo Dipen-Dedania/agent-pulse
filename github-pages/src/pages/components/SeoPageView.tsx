@@ -23,6 +23,7 @@ function formatDate(iso: string): string {
 }
 
 function Section({ section }: { section: PageSection }) {
+  const { figure } = section;
   return (
     <section className="mt-12">
       <h2 className="mb-4 text-subheading font-bold text-midnight-navy">{section.heading}</h2>
@@ -49,6 +50,28 @@ function Section({ section }: { section: PageSection }) {
               </li>
             ))}
           </ol>
+        )}
+        {figure && (
+          <figure className="mt-2">
+            <a
+              href={figure.src}
+              className="block max-w-full cursor-zoom-in rounded-xl focus-visible:outline-2 focus-visible:outline-signal-blue"
+              style={{ width: figure.width / 2 }}
+              aria-label={`View full-size screenshot: ${figure.alt}`}
+            >
+              <img
+                src={figure.src}
+                width={figure.width}
+                height={figure.height}
+                alt={figure.alt}
+                loading="lazy"
+                className="block h-auto w-full"
+              />
+            </a>
+            <figcaption className="mt-3 text-caption text-slate-blue">
+              <InlineText text={figure.caption} />
+            </figcaption>
+          </figure>
         )}
       </div>
     </section>

@@ -1,5 +1,5 @@
 import type { SeoPage } from '../types';
-import { homeAnchor } from '../links';
+import { homeAnchor, pageUrl } from '../links';
 
 // Facts below are checked against src/main/usage/{poller,credentials}.ts and
 // the DEFAULTS in src/main/user-config.ts. Re-check them when those change.
@@ -12,15 +12,15 @@ const page: SeoPage = {
   eyebrow: 'WINDOWS · MACOS · LINUX',
   h1: 'A Claude Code usage tracker that runs on Windows',
   lede:
-    "Most Claude usage trackers are Mac menu-bar apps. Agent Pulse shows your 5-hour and weekly Claude Code limits on Windows, macOS and Linux, in a floating bubble and the Settings window. It's free and open source, and everything stays on your machine.",
-  updated: '2026-10-09',
+    'To check how much Claude Code usage you have left on Windows, open Agent Pulse. Its floating bubble and Settings window show your five-hour and weekly limits and when they reset.',
+  updated: '2026-12-10',
   screenshot: { file: 'usage.png', alt: 'Agent Pulse usage meters for Claude Code 5-hour and 7-day windows' },
   sections: [
     {
-      heading: 'Why most trackers skip Windows',
+      heading: 'Where to find your usage on Windows',
       paragraphs: [
-        'Many popular usage trackers, such as CodexBar and Tokens 4 Breakfast, are built as macOS menu-bar apps. Windows has no menu bar, so they don’t run there.',
-        'Agent Pulse is a cross-platform desktop app. Your usage shows up on the Claude bubble, which floats on top of every window, and in the **Plans & Limits** tab of Settings. It works the same on Windows, macOS and Linux.',
+        'Open **Settings → Plans & Limits** for the full meters, or keep the Claude bubble over your editor to glance at usage while you work.',
+        `If you came looking for CodexBar on Windows, its maintainers list two Windows projects. One uses the CodexBar CLI through WSL2. For a comparison of the tray apps and Agent Pulse’s floating bubbles, see [CodexBar vs Agent Pulse: Usage Tracking and Agent Alerts](${pageUrl('codexbar-vs-agent-pulse')}).`,
       ],
     },
     {

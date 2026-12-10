@@ -19,6 +19,7 @@ export interface Competitor {
   key: string;
   /** Column header label */
   label: string;
+  comparisonSlug: string;
 }
 
 export interface ComparisonRow {
@@ -29,7 +30,9 @@ export interface ComparisonRow {
   cells: Record<string, Cell>;
 }
 
-export const competitors: Competitor[] = [{ key: 'claudePulse', label: 'Claude Pulse' }];
+export const competitors: Competitor[] = [
+  { key: 'claudePulse', label: 'Claude Pulse', comparisonSlug: 'claude-pulse-vs-agent-pulse' },
+];
 
 export const comparisonRows: ComparisonRow[] = [
   {
@@ -55,7 +58,7 @@ export const comparisonRows: ComparisonRow[] = [
   {
     feature: 'Analytics suite',
     agentPulse: 'Heatmap, tool mix, model usage, cost timelines',
-    cells: { claudePulse: 'Heatmap only' },
+    cells: { claudePulse: 'Activity heatmap, full-text session search, transcript recovery' },
   },
   {
     feature: 'Cowork / backlog scheduler',
@@ -70,7 +73,7 @@ export const comparisonRows: ComparisonRow[] = [
   {
     feature: 'Desktop platforms',
     agentPulse: 'Windows, macOS, Linux',
-    cells: { claudePulse: 'macOS overlay only' },
+    cells: { claudePulse: 'Local browser dashboard and optional macOS notch overlay' },
   },
   {
     feature: 'Fully local · no telemetry',

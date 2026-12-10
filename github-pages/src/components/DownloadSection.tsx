@@ -12,6 +12,7 @@ import {
   type OS,
 } from '../hooks/useLatestRelease';
 import CopyCommand from './CopyCommand';
+import { pageUrl } from '../pages/links';
 
 // ---------------------------------------------------------------------------
 // Platform inline SVG icons — single-color navy, 28px
@@ -230,10 +231,10 @@ export default function DownloadSection() {
           macOS builds aren&apos;t notarized yet &mdash; if macOS says
           &ldquo;Agent Pulse&rdquo; Not Opened,{' '}
           <a
-            href='#mac-not-opened'
+            href={pageUrl('install-agent-pulse-mac')}
             className='font-medium underline underline-offset-2 hover:text-signal-blue'
           >
-            here&apos;s the one-time fix
+            follow the illustrated Mac installation guide
           </a>
           .
         </p>

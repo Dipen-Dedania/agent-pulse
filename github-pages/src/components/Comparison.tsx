@@ -5,6 +5,7 @@
  * scrolls horizontally on narrow screens so the page body never does.
  */
 import { comparisonRows, competitors, type Cell } from '../data/comparison';
+import { pageUrl } from '../pages/links';
 
 export function CellValue({ value, emphasis }: { value: Cell; emphasis?: boolean }) {
   if (value === true) {
@@ -53,7 +54,7 @@ export default function Comparison() {
           How Agent Pulse compares
         </h2>
         <p className="mb-12 text-center text-body-sm text-slate-blue">
-          A quick look at capabilities next to the closest open-source alternative.
+          Agent Pulse alongside the local dashboard from nikitadoudikov/claude-pulse.
         </p>
 
         <div className="overflow-x-auto rounded-cards border border-mist-border shadow-sm">
@@ -68,7 +69,13 @@ export default function Comparison() {
                 </th>
                 {competitors.map((c) => (
                   <th key={c.key} className="px-5 py-4 text-body-sm font-semibold text-slate-blue">
-                    {c.label}
+                    <a
+                      href={pageUrl(c.comparisonSlug)}
+                      aria-label={`Read the ${c.label} vs Agent Pulse comparison`}
+                      className="text-signal-blue underline underline-offset-4"
+                    >
+                      {c.label}
+                    </a>
                   </th>
                 ))}
               </tr>

@@ -1,71 +1,60 @@
 import type { SeoPage } from '../types';
-import { pageUrl } from '../links';
+import { homeAnchor, pageUrl } from '../links';
 
-// Facts below are checked against src/main/bridge/server.ts (event → state
-// mapping), src/main/attention/engine.ts, the attention DEFAULTS in
-// src/main/user-config.ts and the waiting chime in Bubble.tsx.
 const page: SeoPage = {
   slug: 'claude-code-notification-when-done',
   group: 'use-case',
-  title: 'Get Notified When Claude Code Needs You | Agent Pulse',
+  title: 'How to Set Up Claude Code Notifications | Agent Pulse',
   description:
-    'Stop checking the terminal. Agent Pulse shows when Claude Code finishes or waits for permission, with a sound, a screen-edge glow, OS and Slack alerts.',
-  eyebrow: 'NEVER MISS A PROMPT',
-  h1: 'Know the moment Claude Code needs you',
+    'Set up Claude Code desktop or Slack alerts for permission prompts. Test a waiting alert and see how the bubble changes when Claude finishes a turn.',
+  eyebrow: 'CLAUDE CODE',
+  h1: 'Get notified when Claude Code needs your permission',
   lede:
-    'You start a long task and switch to email. A minute later Claude stops to ask for permission, and it waits there for twenty minutes until you look back. Agent Pulse makes that wait impossible to miss.',
-  updated: '2026-10-09',
-  screenshot: { file: 'bubbles.png', alt: 'Agent Pulse status bubbles showing working, waiting and idle agents' },
+    'Agent Pulse shows a blue bubble when Claude Code needs your input. You can give yourself time to answer, then get a desktop or chat alert if Claude is still waiting. When Claude finishes a turn, the bubble turns amber.',
+  updated: '2026-12-10',
+  screenshot: {
+    file: 'claude-code-notification-settings.png',
+    alt: 'Agent Pulse Bubble settings with a 30-second delay, Desktop notification enabled, and the Add webhook button below.',
+  },
   sections: [
     {
-      heading: 'What you see',
-      bullets: [
-        '**Claude asks for permission or a question**: the bubble turns blue with a badge, a short sound plays, and a thin blue glow lights the edge of every screen until you answer.',
-        '**Claude finishes its turn**: the bubble switches from green (working) to amber, meaning it’s ready for your next prompt.',
-        '**Still waiting after 30 seconds** (you can change this): the bubble gets more insistent, and Agent Pulse can also send an OS notification and a Discord or Slack message with the task summary.',
-        '**Something fails**: the bubble turns red and shakes.',
+      heading: 'Connect Claude Code and choose an alert',
+      steps: [
+        `With Claude Code installed, [download Agent Pulse](${homeAnchor('download')}) for your operating system and open it. In **Settings → Hooks**, find **Claude Code** and select **Install Hook**. When the card shows **Hook Active**, switch on its bubble and start a fresh Claude Code session.`,
+        'Open **Settings → Bubble** and scroll to **“Needs you” escalation**. Turn on **Escalate when an agent waits for you**. Leave **Escalate after** at its default of 30 seconds for the first test.',
+        'Under **On escalation**, turn on **Desktop notification**. It starts off. Leave **Intensify the bubble** on if you also want a bell badge when the timer expires.',
+        'For an optional chat alert, select **+ Add webhook**, choose **Slack** or **Discord**, and paste an incoming webhook URL for your chosen channel. Leave the webhook enabled and select **Send test**. Look for **Agent Pulse test** in that channel before trying a real permission prompt.',
       ],
     },
     {
-      heading: 'How it works',
-      paragraphs: [
-        'Claude Code has lifecycle hooks: small commands it runs when a turn starts, a tool runs, permission is needed or a turn ends. Agent Pulse installs these with one click. They send each event to the app on your own machine (`localhost:4242`), and the app turns the events into the bubble’s state.',
-        'The installer only edits Claude Code’s documented settings file (`~/.claude/settings.json`) and backs it up first. Uninstalling the hooks puts it back the way it was.',
+      heading: 'Test a permission prompt',
+      steps: [
+        'Open Claude Code in a scratch folder using a permission mode that asks before edits. Try this prompt: “Create a file named notification-test.txt containing the word hello.” If your session already allows file creation, use another harmless action that normally asks you for approval.',
+        'When Claude shows the permission prompt, leave it open. The bubble should turn blue. Switch to another window and let the full delay pass without answering or clicking the bubble.',
+        'Look for **Claude Code needs you** on your desktop or in the channel you configured. Agent Pulse sends one escalation per wait. Return to Claude and answer the prompt to continue.',
       ],
     },
     {
-      heading: 'Not just Claude Code',
+      heading: 'See what happens when a turn finishes',
       paragraphs: [
-        'The same bubbles and alerts work for Cursor, GitHub Copilot in VS Code, OpenAI Codex, Kiro, Antigravity, Grok, OpenCode and Muse Code. Each tool gets its own bubble, so you can tell at a glance which agent is blocked.',
-      ],
-    },
-    {
-      heading: 'Why not write my own hook script?',
-      paragraphs: [
-        'You can. A Claude Code `Notification` hook that plays a sound or shows a toast is a few lines, and that’s fine for one tool on one machine.',
-        'Agent Pulse is for when that grows: several agents at once, a visible state you can glance at instead of a sound you might miss, escalation when you ignore it, and the same setup on Windows, macOS and Linux.',
+        'In the same session, ask Claude to “Reply with just the word hello.” Once the reply finishes, look for the amber **Idle (active)** bubble. You can leave Claude there while you work. A finished turn does not start the permission-alert timer.',
       ],
     },
   ],
   faq: [
     {
-      question: 'Will it get noisy?',
+      question: 'The bubble turned blue. Why didn’t I get a desktop alert?',
       answer:
-        'Each wait escalates once. OS notifications are off by default, and you can turn off the sound or the screen-edge glow separately.',
+        'Check that **Desktop notification** and **Escalate when an agent waits for you** are both on. Start a fresh permission request and leave it open for the full delay. Answering early or clicking the bubble cancels the timer. If the bell badge appears but the desktop alert is missing, check your operating system’s notification permissions and Do Not Disturb settings.',
     },
     {
-      question: 'Does it work when I’m away from my desk?',
+      question: 'What gets sent to my Slack or Discord channel?',
       answer:
-        'Add a Discord or Slack webhook in Settings and escalations reach your phone through those apps. Nothing else leaves your machine.',
+        'An escalation includes the tool name, the configured wait time and the task summary when one is available. Choose a channel where that information belongs. **Send test** sends a sample message so you can check the destination.',
     },
     {
-      question: 'Does it slow Claude Code down?',
-      answer:
-        'No. Each hook is a local HTTP request that takes a fraction of a second. If Agent Pulse isn’t running, Claude Code carries on as normal.',
-    },
-    {
-      question: 'Can I see usage limits too?',
-      answer: `Yes. The Claude bubble also shows your 5-hour and weekly usage. See [the usage tracker page](${pageUrl('claude-code-usage-tracker-windows')}).`,
+      question: 'Can I see my usage limits in the bubble too?',
+      answer: `Yes. The Claude bubble also shows the five-hour and weekly limits. See [Track Claude Code usage on Windows](${pageUrl('claude-code-usage-tracker-windows')}).`,
     },
   ],
 };

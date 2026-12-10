@@ -3,6 +3,7 @@
  * each SeoPage into its body markup plus the <head> tags that carry the page's
  * title, canonical URL, social cards and JSON-LD.
  */
+import App from '../App';
 import { StrictMode } from 'react';
 import { renderToString } from 'react-dom/server';
 import SeoPageView from './components/SeoPageView';
@@ -15,6 +16,11 @@ export const SITE_URL = 'https://dipen-dedania.github.io/agent-pulse/';
 const OG_IMAGE = `${SITE_URL}og-image.png`;
 
 export { seoPages, pageLinks };
+export { pageUrl } from './links';
+
+export function renderHome() {
+  return renderToString(<App />);
+}
 
 const escapeHtml = (s: string) =>
   s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');

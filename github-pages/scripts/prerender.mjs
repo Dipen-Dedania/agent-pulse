@@ -15,7 +15,7 @@ const distDir = path.join(root, 'dist');
 const ssrDir = path.join(root, 'dist-ssr');
 const templatePath = path.join(distDir, 'pages.html');
 
-const { seoPages, pageLinks, renderPage, canonicalUrl, SITE_URL } = await import(
+const { seoPages, pageLinks, pageUrl, renderHome, renderPage, canonicalUrl, SITE_URL } = await import(
   pathToFileURL(path.join(ssrDir, 'entry-server.js')).href
 );
 
@@ -45,6 +45,17 @@ for (const page of seoPages) {
   fs.writeFileSync(path.join(outDir, 'index.html'), html);
   console.log(`prerendered /${page.slug}/`);
 }
+
+const homePath = path.join(distDir, 'index.html');
+const homeTemplate = fs.readFileSync(homePath, 'utf8');
+if (!homeTemplate.includes('<!--home-body-->')) throw new Error('Homepage is missing its render marker');
+const home = homeTemplate.replace('<!--home-body-->', renderHome);
+for (const { slug } of seoPages) {
+  if (!home.includes('<a href="' + pageUrl(slug) + '"')) {
+    throw new Error('Homepage is missing a static link to ' + slug);
+  }
+}
+fs.writeFileSync(homePath, home);
 
 const today = new Date().toISOString().slice(0, 10);
 const urls = [

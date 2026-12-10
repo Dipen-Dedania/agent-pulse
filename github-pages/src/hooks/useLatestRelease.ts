@@ -35,6 +35,12 @@ export function detectOS(): OS {
   return 'windows';
 }
 
+export function useDetectedOS() {
+  const [os, setOS] = useState<OS | null>(null);
+  useEffect(() => setOS(detectOS()), []);
+  return os;
+}
+
 export const OS_LABELS: Record<OS, string> = {
   windows: 'Windows',
   mac: 'macOS',

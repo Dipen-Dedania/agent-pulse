@@ -1,3 +1,5 @@
+import { pageUrl } from '../pages/links';
+
 export type BubbleState = 'working' | 'waiting' | 'idle-active' | 'idle' | 'error';
 
 export interface FeatureBullet {
@@ -16,7 +18,7 @@ export interface FeatureSectionData {
   screenshotAlt: string;
   caption?: string;
   /** Optional in-page call to action under the body. */
-  link?: { label: string; href: string };
+  links?: { label: string; href: string }[];
   imageSide: 'left' | 'right';
   blobColors: [string, string];
 }
@@ -29,6 +31,7 @@ export const featureSections: FeatureSectionData[] = [
     eyebrow: 'AMBIENT STATUS',
     title: 'Stop tab-hopping to check on your agents',
     body: "Each agent gets its own always-on-top, draggable bubble with a frosted-glass look. A green pulsing glow means it's working. A blue ring and a badge mean it's waiting on you. A red shake means something died. Park them anywhere — the layout survives restarts.",
+    links: [{ label: 'Get notified when Claude Code needs you', href: pageUrl('claude-code-notification-when-done') }],
     bullets: [
       {
         state: 'working',
@@ -66,7 +69,10 @@ export const featureSections: FeatureSectionData[] = [
     eyebrow: 'SUBSCRIPTION USAGE',
     title: 'Know your limits before you hit them',
     body: "Live meters for Claude Code's 5-hour and 7-day windows, Codex, Cursor's billing cycle, GitHub Copilot's monthly quotas, and Antigravity's per-model quotas. Get a warning when you're about to hit a cap — and a nudge when a window is about to reset unused.",
-    link: { label: 'Watch the quota ring drain', href: '#demo-usage' },
+    links: [
+      { label: 'Watch the quota ring drain', href: '#demo-usage' },
+      { label: 'Track Claude Code usage on Windows', href: pageUrl('claude-code-usage-tracker-windows') },
+    ],
     screenshot: screenshot('usage.png'),
     screenshotAlt: 'Agent Pulse usage meters for subscription limits',
     imageSide: 'left',
@@ -88,7 +94,7 @@ export const featureSections: FeatureSectionData[] = [
     eyebrow: 'BACKLOG',
     title: 'Queue it tonight, review it in the morning',
     body: 'A Kanban board of tasks your agents run themselves — Claude Code or Codex, headless, inside the scheduler windows you set. Only low-risk cards autorun, a usage gate stops claiming work before your 5-hour window runs dry, and a forecast shows what the queue will cost. Finished cards land in review and ping Discord or Slack.',
-    link: { label: 'See a night shift play out', href: '#demo-night-shift' },
+    links: [{ label: 'See a night shift play out', href: '#demo-night-shift' }],
     screenshot: screenshot('backlog.webp'),
     screenshotAlt: 'Agent Pulse backlog board with Refinement, Todo, In progress, Blocked and Done columns',
     caption: 'Add cards by hand, from GitLab, Jira or Linear issues, or from a Claude Code chat via MCP.',
@@ -100,7 +106,7 @@ export const featureSections: FeatureSectionData[] = [
     eyebrow: 'GUARDRAILS',
     title: 'A seatbelt for autonomous agents',
     body: 'Block or warn on risky shell commands before they reach an agent — `rm -rf /`, force-pushes to protected branches, or anything you define with your own validated regex rules. Secret-file protection keeps agents away from `.env` files, keys and credentials. Every trigger is logged.',
-    link: { label: 'See a guardrail catch a command', href: '#demo-guardrails' },
+    links: [{ label: 'See a guardrail catch a command', href: '#demo-guardrails' }],
     screenshot: screenshot('guardrails.png'),
     screenshotAlt: 'Agent Pulse command guardrails with a triggered rule',
     imageSide: 'right',

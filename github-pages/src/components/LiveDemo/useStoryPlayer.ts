@@ -15,7 +15,8 @@ const TICK_MS = 100;
 export function useStoryPlayer(onScreen: boolean) {
   const [mode, setMode] = useState<Mode>({ kind: 'story', scene: 0 });
   const [elapsed, setElapsed] = useState(0);
-  const [paused, setPaused] = useState(prefersReducedMotion);
+  const [paused, setPaused] = useState(false);
+  useEffect(() => setPaused(prefersReducedMotion()), []);
   // Bumped on every (re)start so the stage remounts and replays its animations.
   const [run, setRun] = useState(0);
 

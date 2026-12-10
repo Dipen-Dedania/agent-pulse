@@ -7,7 +7,7 @@
  */
 import {
   useLatestRelease,
-  detectOS,
+  useDetectedOS,
   RELEASES_URL,
   type OS,
 } from '../hooks/useLatestRelease';
@@ -110,7 +110,7 @@ const platforms: PlatformCard[] = [
 
 export default function DownloadSection() {
   const { version, publishedAt, assets, macDownloads, loaded } = useLatestRelease();
-  const userOS = detectOS();
+  const userOS = useDetectedOS();
 
   // Format publishedAt as "Month DD, YYYY"
   const releaseDate = publishedAt

@@ -2,7 +2,7 @@ import GradientBlob from './GradientBlob';
 import BubbleMockup from './BubbleMockup';
 import {
   useLatestRelease,
-  detectOS,
+  useDetectedOS,
   OS_LABELS,
   REPO_URL,
   RELEASES_URL,
@@ -15,12 +15,13 @@ import {
  */
 export default function Hero() {
   const release = useLatestRelease();
-  const currentOS = detectOS();
-  const osLabel = OS_LABELS[currentOS];
+  const currentOS = useDetectedOS();
+  const osLabel = currentOS && OS_LABELS[currentOS];
+  const installer = currentOS && release.assets[currentOS];
 
   // Mac browsers do not reliably reveal CPU architecture: offer explicit choices.
   // Other platforms use their installer or fall back to the releases page.
-  const downloadHref = currentOS === 'mac' ? '#download' : release.assets[currentOS] ?? RELEASES_URL;
+  const downloadHref = currentOS === 'mac' ? '#download' : installer ?? RELEASES_URL;
 
   // Version caption text — only show the version fragment when the API has loaded it.
   const versionCaption = release.version
@@ -86,11 +87,11 @@ export default function Hero() {
                     lineHeight: 1.5,
                   }}
                   // Keep the Mac chooser in-page; open the fallback releases page in a new tab.
-                  {...(currentOS === 'mac' || release.assets[currentOS]
+                  {...(currentOS === 'mac' || installer
                     ? {}
                     : { target: '_blank', rel: 'noopener noreferrer' })}
                 >
-                  {currentOS === 'mac' ? 'Choose your Mac download' : `Download for ${osLabel}`}
+                  {currentOS === 'mac' ? 'Choose your Mac download' : osLabel ? 'Download for ' + osLabel : 'Download Agent Pulse'}
                 </a>
 
                 {/* Version caption */}

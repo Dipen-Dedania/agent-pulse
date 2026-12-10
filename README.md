@@ -93,6 +93,8 @@ Want a tool that isn't listed? Open a [tool support request](https://github.com/
 - **Antigravity** — polls the IDE's local gRPC-Web endpoint for per-model quotas while the IDE is running.
 - Configurable cap-warning ("you're about to hit your limit") and nudge ("use it or lose it before reset") notifications.
 
+[Track Claude Code usage on Windows](https://dipen-dedania.github.io/agent-pulse/claude-code-usage-tracker-windows/) · [When does my Claude Code five-hour limit reset?](https://dipen-dedania.github.io/agent-pulse/claude-code-5-hour-limit-reset/)
+
 ### Command guardrails
 
 - Block or warn on risky shell commands before they reach an agent (e.g. `rm -rf /`, `git push --force` to protected branches).
@@ -138,6 +140,8 @@ Want a tool that isn't listed? Open a [tool support request](https://github.com/
 - An attention engine watches each tool; when an agent sits in the **Waiting** state past a configurable threshold, it escalates once per waiting episode.
 - Escalation can intensify the bubble badge, raise an OS notification, and POST to one or more **Discord** and/or **Slack** webhooks (Discord embeds / Slack mrkdwn) with the tool name, task summary, and idle duration.
 - Per-webhook enable toggles and a "send test" button to validate a URL before relying on it.
+
+[Set up and test Claude Code notifications](https://dipen-dedania.github.io/agent-pulse/claude-code-notification-when-done/)
 
 ### Cowork scheduler
 

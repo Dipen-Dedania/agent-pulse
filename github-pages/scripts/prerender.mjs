@@ -40,6 +40,19 @@ for (const page of seoPages) {
     .replace('<!--page-head-->', () => head)
     .replace('<!--page-slug-->', () => page.slug)
     .replace('<!--page-body-->', () => body);
+  const schemas = Array.from(
+    html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g),
+    ([, json]) => JSON.parse(json),
+  );
+  const trail = schemas.find((schema) => schema['@type'] === 'BreadcrumbList')?.itemListElement;
+  if (!Array.isArray(trail) || trail.length < 2) {
+    throw new Error(`${page.slug}: expected a breadcrumb trail with at least two entries`);
+  }
+  for (const crumb of trail.slice(0, -1)) {
+    if (!URL.canParse(crumb.item)) {
+      throw new Error(`${page.slug}: missing or invalid breadcrumb URL for "${crumb.name}"`);
+    }
+  }
   const outDir = path.join(distDir, page.slug);
   fs.mkdirSync(outDir, { recursive: true });
   fs.writeFileSync(path.join(outDir, 'index.html'), html);

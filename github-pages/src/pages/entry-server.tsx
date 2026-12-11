@@ -8,7 +8,7 @@ import { StrictMode } from 'react';
 import { renderToString } from 'react-dom/server';
 import SeoPageView from './components/SeoPageView';
 import { plainText } from './components/InlineText';
-import { GROUP_LABELS, pageLinks } from './links';
+import { pageLinks } from './links';
 import { seoPages } from './index';
 import type { SeoPage } from './types';
 
@@ -44,8 +44,7 @@ function renderHead(page: SeoPage): string {
       '@type': 'BreadcrumbList',
       itemListElement: [
         { '@type': 'ListItem', position: 1, name: 'Agent Pulse', item: SITE_URL },
-        { '@type': 'ListItem', position: 2, name: GROUP_LABELS[page.group] },
-        { '@type': 'ListItem', position: 3, name: page.h1, item: url },
+        { '@type': 'ListItem', position: 2, name: page.h1, item: url },
       ],
     },
   ];

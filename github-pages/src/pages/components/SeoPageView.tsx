@@ -8,7 +8,7 @@ import NavBar from '../../components/NavBar';
 import Footer from '../../components/Footer';
 import { CellValue } from '../../components/Comparison';
 import { RELEASES_URL } from '../../hooks/useLatestRelease';
-import { GROUP_LABELS, HOME_URL, homeAnchor, pageLinks, pageUrl } from '../links';
+import { HOME_URL, homeAnchor, pageLinks, pageUrl } from '../links';
 import type { PageSection, SeoPage } from '../types';
 import InlineText from './InlineText';
 
@@ -116,7 +116,7 @@ export default function SeoPageView({ page }: { page: SeoPage }) {
             <span className="mx-2" aria-hidden>
               ›
             </span>
-            <span>{GROUP_LABELS[page.group]}</span>
+            <span aria-current="page">{page.h1}</span>
           </nav>
 
           <span

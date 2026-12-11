@@ -60,6 +60,11 @@ export const pageLinks: PageLink[] = [
     label: 'Install Agent Pulse on your Mac',
     group: 'guide',
   },
+  {
+    slug: 'maximize-claude-code-codex-sessions',
+    label: 'Get more from Claude Code and Codex sessions',
+    group: 'guide',
+  },
 ];
 
 export const GROUP_LABELS: Record<PageGroup, string> = {

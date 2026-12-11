@@ -118,6 +118,20 @@ html {
   scroll-behavior: smooth;
 }
 
+/* A fractional grid row accommodates wrapped answers. Defer native hiding
+   until the closing transition finishes so rapid toggles reverse smoothly. */
+@media (prefers-reduced-motion: no-preference) {
+  .faq-item::details-content {
+    display: grid;
+    grid-template-rows: 0fr;
+    transition: grid-template-rows 200ms ease, content-visibility 200ms allow-discrete;
+  }
+
+  .faq-item[open]::details-content {
+    grid-template-rows: 1fr;
+  }
+}
+
 body {
   background-color: var(--color-mist);
   color: var(--color-carbon);

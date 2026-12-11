@@ -1,88 +1,59 @@
-/**
- * FAQ — §4.13
- * Native <details>/<summary> accordion for free keyboard + screen-reader
- * accessibility. Each item is a white card with a hairline border.
- * The chevron indicator rotates when the details element is open via
- * the CSS `group-open:` modifier.
- * Items with an `id` can be deep-linked (#id); the target opens automatically.
- */
-import { useEffect } from 'react';
+import { useLayoutEffect, useRef } from 'react';
 import { faqItems } from '../data/faq';
-
-/** Open the <details> named by the URL hash (on load and on in-page links). */
-function useOpenHashTarget() {
-  useEffect(() => {
-    const open = () => {
-      const id = window.location.hash.slice(1);
-      if (!id) return;
-      const el = document.getElementById(id);
-      if (el instanceof HTMLDetailsElement) {
-        el.open = true;
-        el.scrollIntoView({ block: 'start' });
-      }
-    };
-    open();
-    window.addEventListener('hashchange', open);
-    return () => window.removeEventListener('hashchange', open);
-  }, []);
-}
+import { ISSUES_URL } from '../hooks/useLatestRelease';
 
 export default function FAQ() {
-  useOpenHashTarget();
+  const list = useRef<HTMLDivElement>(null);
+
+  useLayoutEffect(() => {
+    function openHashTarget() {
+      const target = document.getElementById(window.location.hash.slice(1));
+      if (target instanceof HTMLDetailsElement && list.current?.contains(target)) {
+        target.open = true;
+        target.scrollIntoView({ block: 'start', behavior: 'instant' });
+        return true;
+      }
+      return false;
+    }
+
+    const first = list.current?.querySelector('details');
+    if (first && !openHashTarget()) first.open = true;
+    window.addEventListener('hashchange', openHashTarget);
+    return () => window.removeEventListener('hashchange', openHashTarget);
+  }, []);
 
   return (
-    <section id="faq" className="py-20">
-      <div className="mx-auto max-w-[720px] px-6">
-        {/* Section title */}
-        <h2 className="mb-12 text-center text-heading font-bold text-midnight-navy max-md:text-heading-sm">
-          Questions, answered
-        </h2>
-
-        {/* Accordion items */}
-        <div className="flex flex-col gap-3">
+    <section id="faq" className="scroll-mt-16 py-20" aria-labelledby="faq-heading">
+      <div className="mx-auto grid max-w-[1200px] gap-8 px-6 md:grid-cols-[2fr_3fr] md:gap-12">
+        <header>
+          <h2 id="faq-heading" className="text-heading-sm font-bold text-midnight-navy md:text-heading">
+            Questions, answered
+          </h2>
+          <p className="mt-4 text-body-sm text-slate-blue">
+            Have another question?{' '}
+            <a href={ISSUES_URL} className="text-info-blue underline underline-offset-4">Ask on GitHub</a>
+          </p>
+        </header>
+        <div ref={list} className="min-w-0 border-t border-mist-border">
           {faqItems.map((item) => (
-            <details
-              key={item.question}
-              id={item.id}
-              className="group scroll-mt-24 rounded-cards border border-mist-border bg-paper shadow-sm"
-            >
-              {/* Question row */}
-              <summary
-                className={[
-                  'flex cursor-pointer list-none items-center justify-between gap-4 px-6 py-5',
-                  'text-body-sm font-semibold text-midnight-navy',
-                  /* Remove default disclosure marker across browsers */
-                  '[&::-webkit-details-marker]:hidden',
-                ].join(' ')}
-              >
+            <details key={item.question} id={item.id} className="faq-item group scroll-mt-24 border-b border-mist-border">
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-4 py-5 text-body-sm font-semibold text-midnight-navy focus-visible:outline-2 focus-visible:outline-signal-blue [&::-webkit-details-marker]:hidden">
                 <span>{item.question}</span>
-
-                {/* Chevron — rotates 180° when open */}
-                <svg
-                  xmlns="http://www.w3.org/2000/svg"
-                  width="18"
-                  height="18"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  className="shrink-0 text-steel-blue transition-transform duration-200 group-open:rotate-180"
-                  aria-hidden
-                >
-                  <polyline points="6 9 12 15 18 9" />
-                </svg>
+                <span aria-hidden="true" className="grid size-8 shrink-0 place-items-center rounded-full border border-mist-border bg-paper transition-colors duration-200 group-open:border-signal-blue group-open:bg-signal-blue group-open:text-white">
+                  <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.75" className="size-4 transition-transform duration-200 group-open:rotate-45">
+                    <path d="M8 2v12M2 8h12" />
+                  </svg>
+                </span>
               </summary>
-
-              {/* Answer */}
-              <div className="px-6 pb-6 text-body-sm text-slate-blue">
-                <p>{item.answer}</p>
-                {item.link && (
-                  <a href={item.link.href} className="mt-3 inline-block text-signal-blue underline underline-offset-2">
-                    {item.link.label}
-                  </a>
-                )}
+              <div className="min-h-0 overflow-hidden">
+                <div className="max-w-prose pb-6 pr-4 text-body-sm text-slate-blue">
+                  <p>{item.answer}</p>
+                  {item.link && (
+                    <a href={item.link.href} className="mt-3 inline-block text-info-blue underline underline-offset-2">
+                      {item.link.label}
+                    </a>
+                  )}
+                </div>
               </div>
             </details>
           ))}

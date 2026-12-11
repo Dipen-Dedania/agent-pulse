@@ -6,6 +6,7 @@ import codexBarComparison from './content/codexbar-vs-agent-pulse';
 import claudePulseComparison from './content/claude-pulse-vs-agent-pulse';
 import limitReset from './content/claude-code-5-hour-limit-reset';
 import installMac from './content/install-agent-pulse-mac';
+import maximizeSessions from './content/maximize-claude-code-codex-sessions';
 
 /** Every standalone page, in the same order as pageLinks in ./links. */
 export const seoPages: SeoPage[] = [
@@ -16,6 +17,7 @@ export const seoPages: SeoPage[] = [
   claudePulseComparison,
   limitReset,
   installMac,
+  maximizeSessions,
 ];
 
 export function findPage(slug: string): SeoPage | undefined {

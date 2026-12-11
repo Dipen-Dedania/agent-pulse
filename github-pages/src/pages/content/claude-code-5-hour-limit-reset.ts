@@ -52,6 +52,7 @@ const page: SeoPage = {
         'Anything left in a window when it resets is gone. Agent Pulse can remind you 30 minutes before a reset if you still have a lot left. If you keep a [backlog](' +
           homeAnchor('backlog') +
           ') of tasks for agents to run on their own, they can use that spare capacity. They stop picking up new tasks once the window is 95% used, so you’re not left without room.',
+        `Have time for one more task? [See how to pick work that fits the rest of your session](${pageUrl('maximize-claude-code-codex-sessions')}).`,
       ],
     },
   ],

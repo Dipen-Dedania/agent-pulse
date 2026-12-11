@@ -10,6 +10,11 @@ export interface FaqItem {
 
 export const faqItems: FaqItem[] = [
   {
+    question: 'Which tools does it support?',
+    answer:
+      'Claude Code, Cursor, GitHub Copilot (VS Code), OpenAI Codex, Kiro, Antigravity (CLI + IDE), Grok, OpenCode, and Muse Code. Hooks install and uninstall with one click each.',
+  },
+  {
     question: 'Is it free?',
     answer:
       'Yes. Agent Pulse is open source under AGPLv3. If you want to use it commercially without AGPL obligations, a paid license is available — email dipen27891@gmail.com.',
@@ -18,11 +23,6 @@ export const faqItems: FaqItem[] = [
     question: 'Does it send my data anywhere?',
     answer:
       "No. Events flow from local hooks to a local bridge to a local database. The only network calls are the vendors' own usage APIs (with your existing credentials) and the update check.",
-  },
-  {
-    question: 'Which tools does it support?',
-    answer:
-      'Claude Code, Cursor, GitHub Copilot (VS Code), OpenAI Codex, Kiro, Antigravity (CLI + IDE), Grok, OpenCode, and Muse Code. Hooks install and uninstall with one click each.',
   },
   {
     question: 'How does it know what my agents are doing?',

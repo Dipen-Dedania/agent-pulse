@@ -243,14 +243,14 @@ interface Props {
 
 export default function LaptopStage({ width, ...props }: Props & { width: number }) {
   const g = laptopGeometry(width);
-  const [lidRef, closed] = useLidOpen();
+  // Observe the stationary chassis. The folded lid can sit below the viewport.
+  const [chassisRef, closed] = useLidOpen();
   const lidRadius = Math.round(g.lidW * 0.028);
 
   return (
-    <div className="relative flex flex-col items-center" style={{ width }} aria-hidden="true">
+    <div ref={chassisRef} className="relative flex flex-col items-center" style={{ width }} aria-hidden="true">
       {/* Lid */}
       <div
-        ref={lidRef}
         className="demo-lid relative bg-[#0b0c0e]"
         data-closed={closed || undefined}
         style={{

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { GlassLink } from './SiteGlass';
 import { LOGO_URL } from '../data/tools';
 import { REPO_URL, useLatestRelease } from '../hooks/useLatestRelease';
 import { HOME_URL, homeAnchor } from '../pages/links';
@@ -16,7 +17,7 @@ const NAV_LINKS = [
 
 /**
  * Sticky top navigation bar — white bg, 68px height, hairline bottom border.
- * Center anchor links collapse into a disclosure Menu below 720px.
+ * Center anchor links collapse into a disclosure Menu below 1040px.
  */
 export default function NavBar() {
   const { version } = useLatestRelease();
@@ -24,11 +25,11 @@ export default function NavBar() {
 
   return (
     <header
-      className="sticky top-0 z-50 bg-paper border-b border-silver"
+      className="glass-navigation sticky top-0 z-50"
       style={{ height: 68 }}
     >
       {/* Main bar row */}
-      <div className="mx-auto max-w-[1200px] px-6 flex items-center h-full gap-8">
+      <div className="mx-auto max-w-[1200px] px-2 min-[420px]:px-4 sm:px-6 flex items-center h-full gap-2 min-[1040px]:gap-8">
         {/* Left: logo + wordmark */}
         <a
           href={HOME_URL}
@@ -44,9 +45,9 @@ export default function NavBar() {
           </span>
         </a>
 
-        {/* Center: anchor links — hidden below 720px */}
+        {/* Center: anchor links — hidden below 1040px */}
         <nav
-          className="hidden min-[720px]:flex items-center gap-7 flex-1 justify-center"
+          className="hidden min-[1040px]:flex items-center gap-7 flex-1 justify-center"
           aria-label="Site navigation"
         >
           {NAV_LINKS.map(({ label, href }) => (
@@ -61,10 +62,10 @@ export default function NavBar() {
         </nav>
 
         {/* Spacer on mobile so the right buttons stay right */}
-        <div className="flex-1 min-[720px]:hidden" aria-hidden />
+        <div className="flex-1 min-[1040px]:hidden" aria-hidden />
 
         {/* Right: GitHub ghost + Download primary */}
-        <div className="flex items-center gap-3 shrink-0">
+        <div className="flex items-center gap-1 min-[420px]:gap-3 shrink-0">
           <a
             href={REPO_URL}
             target="_blank"
@@ -75,20 +76,19 @@ export default function NavBar() {
             GitHub&nbsp;↗
           </a>
 
-          <a
+          <GlassLink primary
             href={homeAnchor('download')}
-            className="inline-flex items-center text-caption font-semibold text-paper bg-signal-blue hover:bg-[#0055d4] transition-colors duration-150 no-underline px-4 py-2"
-            style={{ borderRadius: 'var(--radius-buttons)', boxShadow: 'var(--shadow-sm-3)' }}
+            className="text-caption px-3 min-[420px]:px-4 py-2"
           >
             Download
             {version && (
               <span className="ml-1.5 opacity-70 font-normal hidden lg:inline">{version}</span>
             )}
-          </a>
+          </GlassLink>
 
-          {/* Mobile menu toggle — visible below 720px */}
+          {/* Mobile menu toggle — visible below 1040px */}
           <button
-            className="min-[720px]:hidden flex items-center justify-center w-8 h-8 text-midnight-navy"
+            className="min-[1040px]:hidden flex items-center justify-center w-11 h-11 text-midnight-navy"
             aria-expanded={menuOpen}
             aria-controls="mobile-nav"
             aria-label={menuOpen ? 'Close menu' : 'Open menu'}
@@ -117,7 +117,7 @@ export default function NavBar() {
       {menuOpen && (
         <nav
           id="mobile-nav"
-          className="min-[720px]:hidden bg-paper border-t border-silver px-6 pb-4 flex flex-col gap-1"
+          className="min-[1040px]:hidden bg-paper border-t border-silver px-6 pb-4 flex flex-col gap-1"
           aria-label="Mobile site navigation"
         >
           {NAV_LINKS.map(({ label, href }) => (

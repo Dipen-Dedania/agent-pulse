@@ -1,4 +1,5 @@
 import GradientBlob from './GradientBlob';
+import { GlassLink } from './SiteGlass';
 import BubbleMockup from './BubbleMockup';
 import {
   useLatestRelease,
@@ -30,7 +31,7 @@ export default function Hero() {
 
   return (
     <section
-      className="relative overflow-hidden"
+      className="glass-wallpaper relative overflow-hidden"
       style={{ paddingTop: 72, paddingBottom: 96 }}
       aria-label="Hero"
     >
@@ -52,7 +53,7 @@ export default function Hero() {
 
             {/* Headline */}
             <h1
-              className="text-midnight-navy font-bold max-w-[600px]"
+              className="text-midnight-navy font-bold tracking-tight max-w-[600px]"
               style={{
                 fontSize: 'clamp(40px, 6vw, 68px)',
                 lineHeight: 1.1,
@@ -75,14 +76,10 @@ export default function Hero() {
             <div className="flex flex-col items-center min-[900px]:items-start gap-3 w-full max-w-xs min-[900px]:max-w-none">
               {/* Primary download button */}
               <div className="flex flex-col items-center min-[900px]:items-start gap-1.5">
-                <a
+                <GlassLink primary
                   href={downloadHref}
-                  className="inline-flex items-center justify-center text-paper font-semibold
-                             bg-signal-blue hover:bg-[#0055d4] transition-colors duration-150
-                             no-underline px-6 py-3 w-full min-[900px]:w-auto"
+                  className="px-6 py-3 w-full min-[900px]:w-auto"
                   style={{
-                    borderRadius: 'var(--radius-buttons)',
-                    boxShadow: 'var(--shadow-sm-3)',
                     fontSize: 16,
                     lineHeight: 1.5,
                   }}
@@ -92,11 +89,11 @@ export default function Hero() {
                     : { target: '_blank', rel: 'noopener noreferrer' })}
                 >
                   {currentOS === 'mac' ? 'Choose your Mac download' : osLabel ? 'Download for ' + osLabel : 'Download Agent Pulse'}
-                </a>
+                </GlassLink>
 
                 {/* Version caption */}
                 <p
-                  className="text-steel-blue"
+                  className="text-slate-blue"
                   style={{ fontSize: 13, lineHeight: 1.5 }}
                 >
                   {versionCaption}
@@ -104,27 +101,19 @@ export default function Hero() {
               </div>
 
               {/* Ghost secondary */}
-              <a
+              <GlassLink
                 href={REPO_URL}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center justify-center text-midnight-navy font-medium
-                           hover:text-signal-blue transition-colors duration-150 no-underline
-                           px-5 py-2.5 border border-silver hover:border-signal-blue
-                           w-full min-[900px]:w-auto"
-                style={{
-                  borderRadius: 'var(--radius-buttons)',
-                  fontSize: 15,
-                  lineHeight: 1.5,
-                }}
+                className="px-5 py-2.5 text-[15px] w-full min-[900px]:w-auto"
               >
                 View on GitHub
-              </a>
+              </GlassLink>
             </div>
 
             {/* Trust line */}
             <p
-              className="text-steel-blue"
+              className="text-slate-blue"
               style={{ fontSize: 14, lineHeight: 1.5 }}
             >
               100% local. No account. No telemetry.

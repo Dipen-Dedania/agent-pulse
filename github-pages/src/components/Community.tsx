@@ -1,3 +1,4 @@
+import { GlassLink } from './SiteGlass';
 /**
  * Community — contributors wall + a compact brand/press kit.
  * Contributors come from the GitHub API (see useContributors); avatars load
@@ -77,22 +78,23 @@ export default function Community() {
 
         {/* CTA */}
         <div className="mb-16 flex flex-wrap items-center justify-center gap-3">
-          <a
+          <GlassLink
+            primary
             href={REPO_URL}
             target="_blank"
             rel="noreferrer"
-            className="inline-flex items-center rounded-buttons bg-signal-blue px-5 py-2.5 text-body-sm font-semibold text-paper shadow-sm-3 transition-opacity hover:opacity-90 no-underline"
+            className="px-5 py-2.5 text-body-sm"
           >
             Star on GitHub ★
-          </a>
-          <a
+          </GlassLink>
+          <GlassLink
             href={CONTRIBUTING_URL}
             target="_blank"
             rel="noreferrer"
-            className="inline-flex items-center rounded-buttons border border-mist-border bg-paper px-5 py-2.5 text-body-sm font-semibold text-midnight-navy transition-colors hover:bg-fog no-underline"
+            className="px-5 py-2.5 text-body-sm"
           >
             How to contribute ↗
-          </a>
+          </GlassLink>
         </div>
 
         {/* Press / brand kit */}

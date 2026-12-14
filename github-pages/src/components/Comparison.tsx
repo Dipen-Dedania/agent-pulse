@@ -57,7 +57,7 @@ export default function Comparison() {
           Agent Pulse alongside the local dashboard from nikitadoudikov/claude-pulse.
         </p>
 
-        <div className="overflow-x-auto rounded-cards border border-mist-border shadow-sm">
+        <div className="relative overflow-x-auto rounded-cards border border-mist-border shadow-sm">
           <table className="w-full min-w-[560px] border-collapse bg-paper text-left">
             <thead>
               <tr className="border-b border-mist-border">

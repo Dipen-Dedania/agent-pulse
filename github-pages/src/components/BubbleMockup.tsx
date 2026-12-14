@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { tools } from '../data/tools';
+import { SiteCard } from './SiteGlass';
 import LiveCharacter, { FallbackOrb } from './LiveDemo/LiveCharacter';
 import {
   STATE_META,
@@ -85,13 +86,12 @@ export default function BubbleMockup() {
       // Keep the float transform layer isolated so it doesn't affect layout
       style={{ willChange: 'transform' }}
     >
-      <div
-        className="bg-paper rounded-mockup flex flex-col gap-3 p-6"
-        style={{ boxShadow: 'var(--shadow-sm-2)', minWidth: 280 }}
+      <SiteCard
+        className="flex flex-col gap-3 p-6"
+        style={{ minWidth: 280 }}
       >
-        {/* Subtle card header */}
         <p
-          className="text-steel-blue font-medium uppercase tracking-wider"
+          className="text-slate-blue font-semibold uppercase tracking-wider"
           style={{ fontSize: 11, lineHeight: 1.5 }}
         >
           Agent Status
@@ -104,13 +104,13 @@ export default function BubbleMockup() {
         {/* Thin divider + footer hint */}
         <div className="border-t border-mist-border pt-3">
           <p
-            className="text-steel-blue text-center"
+            className="text-slate-blue text-center"
             style={{ fontSize: 11, lineHeight: 1.5 }}
           >
             localhost:4242 · 3 agents connected
           </p>
         </div>
-      </div>
+      </SiteCard>
     </div>
   );
 }

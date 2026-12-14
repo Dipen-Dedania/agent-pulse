@@ -24,15 +24,16 @@ export interface LatestRelease {
   loaded: boolean;
 }
 
-export function detectOS(): OS {
+export function detectOS(): OS | null {
   const platform = (
     (navigator as { userAgentData?: { platform?: string } }).userAgentData?.platform ??
     navigator.platform ??
     ''
   ).toLowerCase();
-  if (platform.includes('mac')) return 'mac';
+  if (/Android|iPhone|iPad|iPod|CrOS/i.test(navigator.userAgent)) return null;
+  if (platform.includes('mac')) return navigator.maxTouchPoints > 1 ? null : 'mac';
   if (platform.includes('linux')) return 'linux';
-  return 'windows';
+  return platform.startsWith('win') ? 'windows' : null;
 }
 
 export function useDetectedOS() {

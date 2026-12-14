@@ -1,3 +1,4 @@
+import { GlassLink } from '../../components/SiteGlass';
 /**
  * Layout for the standalone SEO pages (use cases, comparisons, guides).
  * Pre-rendered to static HTML by scripts/prerender.mjs and hydrated by
@@ -81,21 +82,12 @@ function Section({ section }: { section: PageSection }) {
 function CtaButtons() {
   return (
     <div className="flex flex-wrap items-center gap-3">
-      <a
-        href={homeAnchor('download')}
-        className="inline-flex items-center bg-signal-blue px-5 py-3 text-body-sm font-semibold text-paper no-underline transition-colors duration-150 hover:bg-[#0055d4]"
-        style={{ borderRadius: 'var(--radius-buttons)', boxShadow: 'var(--shadow-sm-3)' }}
-      >
+      <GlassLink primary href={homeAnchor('download')} className="px-5 py-3 text-body-sm">
         Download free
-      </a>
-      <a
-        href={RELEASES_URL}
-        target="_blank"
-        rel="noopener noreferrer"
-        className="inline-flex items-center px-4 py-3 text-body-sm font-medium text-midnight-navy no-underline transition-colors duration-150 hover:text-signal-blue"
-      >
+      </GlassLink>
+      <GlassLink href={RELEASES_URL} target="_blank" rel="noopener noreferrer" className="px-4 py-3 text-body-sm">
         All releases on GitHub&nbsp;↗
-      </a>
+      </GlassLink>
     </div>
   );
 }

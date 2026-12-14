@@ -218,7 +218,7 @@ const ICONS: Record<GridIcon, ReactElement> = {
  */
 export default function FeatureGrid() {
   return (
-    <section aria-labelledby="feature-grid-title" className="py-20 bg-mist">
+    <section aria-labelledby="feature-grid-title" className="glass-wallpaper py-20">
       <div className="mx-auto max-w-[1200px] px-6 flex flex-col items-center gap-12">
         {/* Section heading */}
         <h2
@@ -237,8 +237,7 @@ export default function FeatureGrid() {
           {gridCards.map((card) => (
             <li
               key={card.icon}
-              className="flex flex-col gap-4 bg-paper rounded-cards border border-mist-border p-6"
-              style={{ boxShadow: 'var(--shadow-sm)' }}
+              className="site-glass flex flex-col gap-4 rounded-cards p-6"
             >
               {/* Icon */}
               <span className="text-signal-blue w-6 h-6 shrink-0">

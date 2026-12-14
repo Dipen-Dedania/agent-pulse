@@ -79,8 +79,8 @@ function Thumb({ shot, onOpen }: { shot: Shot; onOpen: () => void }) {
 
 export default function Gallery() {
   const [openIndex, setOpenIndex] = useState<number | null>(null);
-  const closeRef = useRef<HTMLButtonElement>(null);
-  const lastFocused = useRef<HTMLElement | null>(null);
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const isOpen = openIndex !== null;
 
   const close = useCallback(() => setOpenIndex(null), []);
   const move = useCallback(
@@ -90,16 +90,15 @@ export default function Gallery() {
   );
 
   useEffect(() => {
-    if (openIndex === null) return;
-
-    lastFocused.current = document.activeElement as HTMLElement | null;
+    const dialog = dialogRef.current;
+    if (!isOpen || !dialog) return;
+    const trigger = document.activeElement;
+    dialog.showModal();
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
-    closeRef.current?.focus();
 
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') close();
-      else if (e.key === 'ArrowRight') move(1);
+      if (e.key === 'ArrowRight') move(1);
       else if (e.key === 'ArrowLeft') move(-1);
     };
     window.addEventListener('keydown', onKey);
@@ -107,9 +106,10 @@ export default function Gallery() {
     return () => {
       window.removeEventListener('keydown', onKey);
       document.body.style.overflow = prevOverflow;
-      lastFocused.current?.focus();
+      dialog.close();
+      if (trigger instanceof HTMLElement) trigger.focus({ preventScroll: true });
     };
-  }, [openIndex, close, move]);
+  }, [isOpen, move]);
 
   const current = openIndex === null ? null : shots[openIndex];
 
@@ -131,11 +131,11 @@ export default function Gallery() {
       </div>
 
       {current && (
-        <div
-          role="dialog"
-          aria-modal="true"
+        <dialog
+          ref={dialogRef}
+          onCancel={close}
           aria-label={current.caption}
-          className="fixed inset-0 z-[100] flex items-center justify-center bg-midnight-navy/70 p-4 backdrop-blur-sm"
+          className="gallery-overlay fixed inset-0 m-0 h-dvh max-h-none w-screen max-w-none items-center justify-center bg-transparent p-4"
           onClick={close}
         >
           <div
@@ -144,7 +144,6 @@ export default function Gallery() {
           >
             {/* Close */}
             <button
-              ref={closeRef}
               type="button"
               onClick={close}
               aria-label="Close"
@@ -187,7 +186,7 @@ export default function Gallery() {
               </button>
             </div>
           </div>
-        </div>
+        </dialog>
       )}
     </section>
   );

@@ -12,6 +12,7 @@ import { useEffect, useRef, useState } from 'react';
 import { MASCOT_HINTS, MASCOT_IDS } from '@app/common/mascotGeometry';
 import DesktopStage from './DesktopStage';
 import LaptopStage, { MIN_LAPTOP_SCALE, laptopGeometry } from './LaptopStage';
+import { SiteLens } from '../SiteGlass';
 import GradientBlob from '../GradientBlob';
 import MascotStrip from './MascotStrip';
 import { SCENES } from './scenes';
@@ -20,8 +21,7 @@ import { useElementWidth } from './useElementWidth';
 import { useInView } from './useInView';
 import { useStoryPlayer } from './useStoryPlayer';
 
-const tabBase =
-  'relative overflow-hidden rounded-buttons border px-4 py-2 text-[14px] font-semibold transition-colors';
+const chapters = [...SCENES.map(scene => scene.title), 'Your turn'];
 
 function PlayPauseIcon({ paused }: { paused: boolean }) {
   return (
@@ -56,62 +56,70 @@ export default function LiveDemo() {
     return () => window.removeEventListener('hashchange', onHash);
   }, [playScene]);
 
+  const activeChapter = mode.kind === 'story' ? mode.scene : SCENES.length;
+  const selectedTab = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    const tab = selectedTab.current;
+    const strip = tab?.closest('.chapter-scroll');
+    if (!tab || !strip || strip.scrollWidth <= strip.clientWidth) return;
+    // Auto-advance should move only the chapter strip, never the page.
+    const tabBox = tab.getBoundingClientRect();
+    const bounds = strip.getBoundingClientRect();
+    if (tabBox.left < bounds.left + 6 || tabBox.right > bounds.right - 6) {
+      strip.scrollLeft += tabBox.left - bounds.left + (tabBox.width - bounds.width) / 2;
+    }
+  }, [activeChapter]);
+
+  function selectChapter(index: number) {
+    if (index < SCENES.length) player.playScene(index);
+    else player.playState(frame.state);
+  }
+
   const hint = character === 'orb' ? 'The 3D particle orb fill' : MASCOT_HINTS[character];
 
   return (
     <section id="demo" ref={sectionRef} className="scroll-mt-16 overflow-x-clip py-20">
       <div className="mx-auto max-w-[1120px] px-6">
         <h2 className="mb-3 text-center text-heading font-bold text-midnight-navy max-md:text-heading-sm">
-          See it live
+          See what your agent needs
         </h2>
         <p className="mx-auto mb-10 max-w-[600px] text-center text-body-sm leading-relaxed text-slate-blue">
-          That&apos;s the real app&apos;s mascot running in your browser. Watch a story play
-          out, take the controls yourself, or drag the bubble around the screen.
+          Watch a workflow, or choose “Your turn” to change the mascot’s state. Drag the bubble to place it on the desktop.
         </p>
 
-        {/* Chapter tabs */}
-        <div className="mb-2 flex flex-wrap items-center justify-center gap-2" role="group" aria-label="Demo chapters">
-          {SCENES.map((scene, i) => {
-            const active = mode.kind === 'story' && mode.scene === i;
-            return (
-              <button
-                key={scene.id}
-                type="button"
-                aria-pressed={active}
-                onClick={() => player.playScene(i)}
-                className={[
-                  tabBase,
-                  active
-                    ? 'border-midnight-navy bg-midnight-navy text-paper'
-                    : 'border-mist-border bg-paper text-midnight-navy hover:border-steel-blue',
-                ].join(' ')}
-              >
-                {scene.title}
-                {active && (
-                  <span
-                    className="absolute bottom-0 left-0 h-[3px] bg-signal-blue transition-[width] duration-100 ease-linear"
-                    style={{ width: `${progress * 100}%` }}
-                    aria-hidden
-                  />
-                )}
-              </button>
-            );
-          })}
-          <button
-            type="button"
-            aria-pressed={mode.kind === 'play'}
-            onClick={() => player.playState(frame.state)}
-            className={[
-              tabBase,
-              mode.kind === 'play'
-                ? 'border-midnight-navy bg-midnight-navy text-paper'
-                : 'border-dashed border-steel-blue bg-paper text-midnight-navy hover:border-midnight-navy',
-            ].join(' ')}
-          >
-            Your turn
-          </button>
+        <div className="chapter-scroll">
+          <div className="chapter-tabs" data-glass-host="" role="tablist" aria-label="Demo chapters">
+            <SiteLens value={chapters[activeChapter]} />
+            {chapters.map((label, index) => {
+              const selected = index === activeChapter;
+              return (
+                <button key={label} role="tab" type="button" id={`chapter-tab-${index}`}
+                  ref={selected ? selectedTab : null}
+                  aria-controls="demo-chapter-panel" aria-selected={selected} tabIndex={selected ? 0 : -1}
+                  onClick={() => selectChapter(index)}
+                  onKeyDown={event => {
+                    const next = { Home: 0, End: chapters.length - 1,
+                      ArrowLeft: (index + chapters.length - 1) % chapters.length,
+                      ArrowRight: (index + 1) % chapters.length }[event.key];
+                    if (next === undefined) return;
+                    event.preventDefault();
+                    event.currentTarget.parentElement?.querySelectorAll('button')[next]?.focus({ preventScroll: true });
+                    selectChapter(next);
+                  }}>
+                  {selected && <span data-glass-highlight="" className="absolute inset-0 rounded-full bg-white" />}
+                  <span className="relative z-20">{label}</span>
+                  {selected && mode.kind === 'story' && (
+                    <span aria-hidden="true" className="chapter-progress">
+                      <span style={{ width: `${progress * 100}%` }} />
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
         </div>
 
+        <div id="demo-chapter-panel" role="tabpanel" aria-labelledby={`chapter-tab-${activeChapter}`}>
         {/* Second row, fixed height so the stage never jumps: playback while a
             story plays, the state chips in "Your turn". */}
         <div className="mb-5 flex min-h-[38px] flex-wrap items-center justify-center gap-1.5">
@@ -183,6 +191,8 @@ export default function LiveDemo() {
         >
           {frame.caption}
         </p>
+
+        </div>
 
         {/* Character picker */}
         <div className="mt-6">

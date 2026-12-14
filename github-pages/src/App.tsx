@@ -20,12 +20,12 @@ export default function App() {
   return (
     <>
       <NavBar />
-      <main>
+      <main className="overflow-x-clip">
         <Hero />
         <ToolsStrip />
-        <StatsBar />
         {/* Replaces the VideoShowcase reel (kept in components/, now hidden). */}
         <LiveDemo />
+        <StatsBar />
         <div id="features">
           {featureSections.map((feature) => (
             <FeatureSection key={feature.id} feature={feature} />

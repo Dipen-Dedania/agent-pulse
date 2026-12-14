@@ -65,6 +65,11 @@ export const pageLinks: PageLink[] = [
     label: 'Get more from Claude Code and Codex sessions',
     group: 'guide',
   },
+  {
+    slug: 'antigravity-free-weekly-quota',
+    label: 'Make the most of Antigravity’s free weekly quota',
+    group: 'guide',
+  },
 ];
 
 export const GROUP_LABELS: Record<PageGroup, string> = {

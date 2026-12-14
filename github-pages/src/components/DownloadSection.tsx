@@ -1,8 +1,9 @@
+import { GlassLink, SiteCard } from './SiteGlass';
 /**
  * DownloadSection — §4.12 + §5
  * Three platform cards (Windows / macOS / Linux) with live version data from
  * the GitHub API. The detected OS card gets a filled blue button and a
- * "RECOMMENDED FOR YOU" badge; the others get outline buttons.
+ * "RECOMMENDED FOR YOU" badge; the others get clear glass buttons.
  * Every button falls back to RELEASES_URL so it never dead-ends.
  */
 import {
@@ -128,7 +129,7 @@ export default function DownloadSection() {
     : 'Free and open source under AGPLv3.';
 
   return (
-    <section id='download' className='py-20'>
+    <section id='download' className='scroll-mt-16 py-20'>
       <div className='mx-auto max-w-[1200px] px-6'>
         {/* Section heading */}
         <div className='mb-12 text-center'>
@@ -142,19 +143,19 @@ export default function DownloadSection() {
         </div>
 
         {/* Platform cards — 3-col desktop, 1-col mobile */}
-        <div className='mb-6 grid grid-cols-1 gap-6 md:grid-cols-3'>
+        <div className='mb-6 grid grid-cols-1 gap-8 lg:grid-cols-3 max-lg:max-w-lg max-lg:mx-auto'>
           {platforms.map(({ os, label, buttonText, caption, Icon }) => {
             const isRecommended = os === userOS;
             const href = assets[os] ?? RELEASES_URL;
 
             return (
-              <div
+              <SiteCard
                 key={os}
-                className='relative flex flex-col items-center rounded-cards border border-mist-border bg-paper p-8 text-center shadow-sm'
+                className='flex flex-col items-center px-6 py-8 text-center'
               >
                 {/* Recommended badge */}
                 {isRecommended && (
-                  <span className='absolute -top-3 left-1/2 -translate-x-1/2 rounded-badges bg-fog px-3 py-1 text-[10px] font-semibold uppercase tracking-wide text-midnight-navy'>
+                  <span className='absolute -top-3 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-badges bg-info-blue text-white px-3 py-1 text-[10px] font-semibold uppercase tracking-wide'>
                     Recommended for you
                   </span>
                 )}
@@ -165,7 +166,7 @@ export default function DownloadSection() {
                 </div>
 
                 {/* Platform name */}
-                <h3 className='mb-6 text-body-sm font-semibold text-midnight-navy'>
+                <h3 className='mb-6 text-subheading font-bold text-midnight-navy'>
                   {label}
                 </h3>
 
@@ -176,39 +177,33 @@ export default function DownloadSection() {
                       ['Apple Silicon', macDownloads.appleSilicon],
                       ['Intel', macDownloads.intel],
                     ] as const).map(([architecture, url]) => (
-                      <a
+                      <GlassLink
+                        primary={isRecommended}
                         key={architecture}
                         href={url ?? RELEASES_URL}
                         target='_blank'
                         rel='noreferrer'
-                        className='w-full rounded-buttons border border-mist-border bg-paper px-4 py-3 text-body-sm font-semibold text-midnight-navy transition-opacity hover:opacity-90'
+                        className='w-full px-3 py-3 text-body-sm'
                       >
                         {url ? 'Download' : 'View releases for'} {architecture}
-                      </a>
+                      </GlassLink>
                     ))}
                   </div>
                 ) : (
-                  <a
+                  <GlassLink
+                    primary={isRecommended}
                     href={href}
-                    {...(href !== RELEASES_URL || !assets[os]
-                      ? href.startsWith('https://github.com')
-                        ? { target: '_blank', rel: 'noreferrer' }
-                        : {}
-                      : { target: '_blank', rel: 'noreferrer' })}
-                    className={[
-                      'mb-4 w-full rounded-buttons px-6 py-3 text-body-sm font-semibold transition-opacity hover:opacity-90',
-                      isRecommended
-                        ? 'bg-signal-blue text-paper shadow-sm-3'
-                        : 'border border-mist-border bg-paper text-midnight-navy',
-                    ].join(' ')}
+                    target='_blank'
+                    rel='noreferrer'
+                    className='mb-4 w-full px-3 py-3 text-body-sm'
                   >
-                    {buttonText}
-                  </a>
+                    {assets[os] ? buttonText : 'View releases for ' + label}
+                  </GlassLink>
                 )}
 
                 {/* File caption */}
-                <p className='text-micro text-steel-blue'>{caption}</p>
-              </div>
+                <p className='mt-auto text-caption text-slate-blue'>{caption}</p>
+              </SiteCard>
             );
           })}
         </div>
@@ -216,7 +211,7 @@ export default function DownloadSection() {
         {/* Linux one-liner — only shown once we have a real AppImage URL */}
         {loaded && assets.linux && (
           <div className='mx-auto mb-6 max-w-[640px]'>
-            <p className='mb-2 text-center text-micro uppercase tracking-widest text-steel-blue'>
+            <p className='mb-2 text-center text-micro uppercase tracking-widest text-slate-blue'>
               Or grab the Linux AppImage from your terminal
             </p>
             <CopyCommand
@@ -227,7 +222,7 @@ export default function DownloadSection() {
         )}
 
         {/* macOS notarization footnote */}
-        <p className='mb-6 text-center text-[12px] text-steel-blue'>
+        <p className='mb-6 text-center text-[12px] text-slate-blue'>
           macOS builds aren&apos;t notarized yet &mdash; if macOS says
           &ldquo;Agent Pulse&rdquo; Not Opened,{' '}
           <a

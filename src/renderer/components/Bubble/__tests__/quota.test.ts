@@ -8,6 +8,7 @@ import {
   cursorArcRemaining,
   copilotArcRemaining,
   antigravityArcRemaining,
+  grokArcRemaining,
 } from '../quota';
 import {
   UsageStatus,
@@ -113,6 +114,12 @@ describe('codexArcRemaining / cursorArcRemaining', () => {
     };
     expect(cursorArcRemaining(status)).toBe(55);
     expect(cursorArcRemaining({ state: 'unknown' })).toBeNull();
+  });
+
+  it('reads the grok plan window', () => {
+    expect(grokArcRemaining({ state: 'ok', snapshot: { plan: { utilization: 3, resetsAt: RESETS }, planName: 'Free' } })).toBe(97);
+    expect(grokArcRemaining({ state: 'unauthenticated', message: 'sign in' })).toBeNull();
+    expect(grokArcRemaining({ state: 'ok' })).toBeNull();
   });
 });
 

@@ -70,7 +70,8 @@ function firstReportLine(report: string | undefined): string | null {
 
 export interface UsageWindowSnapshot {
   utilization: number;
-  resetsAt: number;
+  /** ms epoch; null when the provider reports no scheduled reset (idle Claude window). */
+  resetsAt: number | null;
 }
 
 export interface BacklogEngineDeps {
@@ -330,7 +331,8 @@ export class BacklogEngine {
   private engageUsageLatch(agent: BacklogAgent, logReason: string) {
     const now = Date.now();
     const usage = this.getUsage(agent);
-    const until = usage && usage.resetsAt > now ? usage.resetsAt + 60_000 : now + USAGE_RECHECK_FALLBACK_MS;
+    const resetsAt = usage?.resetsAt ?? null;
+    const until = resetsAt !== null && resetsAt > now ? resetsAt + 60_000 : now + USAGE_RECHECK_FALLBACK_MS;
     this.usageExhaustedUntil.set(agent, until);
     logger.info(`[Backlog] ${agent} usage latch engaged (${logReason}) — resuming ${new Date(until).toLocaleTimeString()}`);
     this.refreshUsage(agent);

@@ -5,6 +5,7 @@ import {
   CopilotUsageStatus,
   AntigravityUsageStatus,
   AntigravityModelWindow,
+  GrokUsageStatus,
 } from '../../../common/types';
 
 // ── Shared quota presentation helpers ────────────────────────────────────────
@@ -96,6 +97,11 @@ export function codexArcRemaining(status: CodexUsageStatus): number | null {
 }
 
 export function cursorArcRemaining(status: CursorUsageStatus): number | null {
+  if (status.state !== 'ok' || !status.snapshot) return null;
+  return 100 - status.snapshot.plan.utilization;
+}
+
+export function grokArcRemaining(status: GrokUsageStatus): number | null {
   if (status.state !== 'ok' || !status.snapshot) return null;
   return 100 - status.snapshot.plan.utilization;
 }

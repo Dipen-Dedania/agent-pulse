@@ -1,6 +1,6 @@
 {
   "name": "agent-pulse",
-  "version": "1.4.7",
+  "version": "1.4.8",
   "description": "",
   "main": "dist/main/index.js",
   "scripts": {
@@ -34,7 +34,7 @@
   },
   "keywords": [],
   "author": "",
-  "license": "AGPLv3",
+  "license": "AGPL-3.0-only",
   "bugs": {
     "url": "https://github.com/Dipen-Dedania/agent-pulse/issues"
   },

@@ -22,6 +22,7 @@ import { UsagePoller } from '../usage/poller';
 import { CodexUsagePoller } from '../codex-usage/poller';
 import { CursorUsagePoller } from '../cursor-usage/poller';
 import { AntigravityUsagePoller } from '../antigravity-usage/poller';
+import { GrokUsagePoller } from '../grok-usage/poller';
 
 // How long after the timeline boots the activity backfill starts.
 const ACTIVITY_BACKFILL_DELAY_MS = 15_000;
@@ -32,6 +33,7 @@ export interface TimelineBootOptions {
   codexUsagePoller: CodexUsagePoller;
   cursorUsagePoller: CursorUsagePoller;
   antigravityUsagePoller: AntigravityUsagePoller;
+  grokUsagePoller?: GrokUsagePoller;
   redactTaskText: boolean;
   idleGapMinutes?: number;
 }
@@ -190,6 +192,7 @@ export function bootTimeline(opts: TimelineBootOptions): TimelineHandle | null {
   const unsubCodex  = opts.codexUsagePoller.subscribe((status) => quotaWriter.onCodexUsage(status));
   const unsubCursor = opts.cursorUsagePoller.subscribe((status) => quotaWriter.onCursorUsage(status));
   const unsubAg     = opts.antigravityUsagePoller.subscribe((status) => quotaWriter.onAntigravityUsage(status));
+  const unsubGrok   = opts.grokUsagePoller?.subscribe((status) => quotaWriter.onGrokUsage(status)) ?? (() => {});
 
   registerTimelineIpc(queries, commandSync);
   prune.start();
@@ -222,6 +225,7 @@ export function bootTimeline(opts: TimelineBootOptions): TimelineHandle | null {
       try { unsubCodex(); }  catch { /* ignore */ }
       try { unsubCursor(); } catch { /* ignore */ }
       try { unsubAg(); }     catch { /* ignore */ }
+      try { unsubGrok(); }   catch { /* ignore */ }
       prune.stop();
       clearTimeout(activityBackfillTimer);
       cancelActivityBackfill();

@@ -4,6 +4,7 @@ import {
   CodexUsageStatus,
   CursorUsageStatus,
   AntigravityUsageStatus,
+  GrokUsageStatus,
 } from '../../common/types';
 
 // Floor between inserts per tool. The pollers all run at ≥60s cadence, but the
@@ -30,18 +31,21 @@ export class QuotaWriter {
     const sampledAt = status.lastUpdated ?? Date.now();
     if (!this.shouldInsert('claude-code', sampledAt)) return;
     const { fiveHour, sevenDay } = status.snapshot;
+    // An idle window has no reset time. Still record the sample so the
+    // pct_remaining series stays continuous; resets_at is NOT NULL and no
+    // query reads it, so 0 stands for "no reset scheduled".
     this.db.insertQuotaSample({
       toolId: 'claude-code',
       windowKey: '5h',
       pctRemaining: Math.max(0, Math.min(100, 100 - fiveHour.utilization)),
-      resetsAt: fiveHour.resetsAt,
+      resetsAt: fiveHour.resetsAt ?? 0,
       sampledAt,
     });
     this.db.insertQuotaSample({
       toolId: 'claude-code',
       windowKey: '7d',
       pctRemaining: Math.max(0, Math.min(100, 100 - sevenDay.utilization)),
-      resetsAt: sevenDay.resetsAt,
+      resetsAt: sevenDay.resetsAt ?? 0,
       sampledAt,
     });
   }
@@ -91,6 +95,21 @@ export class QuotaWriter {
     const { plan } = status.snapshot;
     this.db.insertQuotaSample({
       toolId: 'cursor',
+      windowKey: 'plan',
+      pctRemaining: Math.max(0, Math.min(100, 100 - plan.utilization)),
+      resetsAt: plan.resetsAt,
+      sampledAt,
+    });
+  }
+
+  /** Persist Grok's single plan-wide window. */
+  public onGrokUsage(status: GrokUsageStatus) {
+    if (status.state !== 'ok' || !status.snapshot) return;
+    const sampledAt = status.lastUpdated ?? Date.now();
+    if (!this.shouldInsert('grok', sampledAt)) return;
+    const { plan } = status.snapshot;
+    this.db.insertQuotaSample({
+      toolId: 'grok',
       windowKey: 'plan',
       pctRemaining: Math.max(0, Math.min(100, 100 - plan.utilization)),
       resetsAt: plan.resetsAt,

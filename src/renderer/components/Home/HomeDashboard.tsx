@@ -5,6 +5,7 @@ import { isAwaitingReview } from '../../../common/backlog-types';
 import { useBacklogStore } from '../../store/useBacklogStore';
 import { Button, Badge, Meter } from '../Shared';
 import { LifetimeTokensCard } from '../Settings/analytics/LifetimeTokensCard';
+import { formatRelativeReset } from '../Settings/usage/UsageShared';
 import { useLiveStatuses } from './useLiveStatuses';
 import { agentsUsedToday, scheduleSummary, usageHeadroom, type UsageSources } from './dashboard-model';
 
@@ -101,7 +102,7 @@ export const HomeDashboard: React.FC<Props> = ({ tools, loading, usage, onNaviga
               {row.window ? <>
                 <p className='text-xs text-muted my-1'>{row.window.label} · {row.window.unlimited ? 'Unlimited' : `${Math.round(remaining!)}% left`}{row.state !== 'ok' || expired ? ' · Last known usage' : ''}</p>
                 {!row.window.unlimited && <Meter ariaLabel={`${TOOL_META[row.toolId].label} remaining quota`} value={remaining!} size='md' fillClass={remaining! <= 10 ? 'bg-amber-500' : 'bg-emerald-500'} />}
-                <p className='text-xs text-faint mt-1'>{expired ? 'Reset passed · awaiting updated usage' : row.window.resetsAt ? `Resets ${new Date(row.window.resetsAt).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}` : 'Reset time unavailable'}</p>
+                <p className='text-xs text-faint mt-1'>{expired ? 'Reset passed · awaiting updated usage' : row.window.resetsAt ? `Resets ${new Date(row.window.resetsAt).toLocaleString([], { month: 'short', day: 'numeric', ...(new Date(row.window.resetsAt).getFullYear() !== new Date().getFullYear() ? { year: 'numeric' } : {}), hour: 'numeric', minute: '2-digit' })} · ${formatRelativeReset(row.window.resetsAt)}` : 'Reset time unavailable'}</p>
               </> : <p className='text-xs text-muted'>{row.state === 'unknown' ? 'Usage not received yet' : row.state === 'unauthenticated' ? 'Sign-in required' : 'Usage unavailable'}</p>}
               {row.updated && <p className='text-xs text-faint'>Updated {new Date(row.updated).toLocaleString()}</p>}
             </div>;

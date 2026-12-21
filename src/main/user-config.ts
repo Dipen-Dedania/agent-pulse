@@ -81,6 +81,15 @@ export interface AntigravityUsageConfig {
   nudge: UsageNotificationConfig;
 }
 
+// Grok plan usage via `grok usage --json` (Grok CLI 1.0.112+). Each call spawns
+// the CLI and takes ~6s, so the poller enforces a 5-minute floor.
+export interface GrokUsageConfig {
+  enabled: boolean;
+  intervalMs: number;                  // hard floor 300_000 (5m) enforced by poller
+  capWarning: UsageNotificationConfig;
+  nudge: UsageNotificationConfig;
+}
+
 // Cowork Scheduler — opens a fresh 5-hour window on the user's schedule by
 // firing a minimal `claude -p` ping (which also refreshes the OAuth token).
 // See scheduler.md. The scheduler reads window state from UsagePoller.
@@ -174,6 +183,7 @@ export interface UserConfig {
   cursorUsage: CursorUsageConfig;
   copilotUsage: CopilotUsageConfig;
   antigravityUsage: AntigravityUsageConfig;
+  grokUsage: GrokUsageConfig;
   guardrails: GuardrailConfig;
   secretProtection: SecretProtectionConfig;
   autoLaunch: boolean;
@@ -268,6 +278,12 @@ const DEFAULTS: UserConfig = {
     enabled: true,
     intervalMs: 5 * 60 * 1000,
     capWarning: { enabled: true, threshold: 20 },
+    nudge:      { enabled: false, threshold: 50 },
+  },
+  grokUsage: {
+    enabled: true,
+    intervalMs: 10 * 60 * 1000,
+    capWarning: { enabled: true, threshold: 10 },
     nudge:      { enabled: false, threshold: 50 },
   },
   guardrails: {
@@ -983,6 +999,7 @@ export function loadConfig(): UserConfig {
       const cursorUsage = parsed.cursorUsage ?? {};
       const copilotUsage = parsed.copilotUsage ?? {};
       const antigravityUsage = parsed.antigravityUsage ?? {};
+      const grokUsage = parsed.grokUsage ?? {};
       const guardrails = parsed.guardrails ?? {};
       const analytics = parsed.analytics ?? {};
       const updates = parsed.updates ?? {};
@@ -1022,6 +1039,12 @@ export function loadConfig(): UserConfig {
           weeklyOpenerEnabled: antigravityUsage.weeklyOpenerEnabled === true,
           capWarning: { ...DEFAULTS.antigravityUsage.capWarning, ...(antigravityUsage.capWarning ?? {}) },
           nudge:      { ...DEFAULTS.antigravityUsage.nudge,      ...(antigravityUsage.nudge ?? {}) },
+        },
+        grokUsage: {
+          ...DEFAULTS.grokUsage,
+          ...grokUsage,
+          capWarning: { ...DEFAULTS.grokUsage.capWarning, ...(grokUsage.capWarning ?? {}) },
+          nudge:      { ...DEFAULTS.grokUsage.nudge,      ...(grokUsage.nudge ?? {}) },
         },
         guardrails: {
           enabled:         guardrails.enabled ?? DEFAULTS.guardrails.enabled,
@@ -1082,6 +1105,11 @@ export function loadConfig(): UserConfig {
       ...DEFAULTS.antigravityUsage,
       capWarning: { ...DEFAULTS.antigravityUsage.capWarning },
       nudge:      { ...DEFAULTS.antigravityUsage.nudge },
+    },
+    grokUsage: {
+      ...DEFAULTS.grokUsage,
+      capWarning: { ...DEFAULTS.grokUsage.capWarning },
+      nudge:      { ...DEFAULTS.grokUsage.nudge },
     },
     guardrails: {
       ...DEFAULTS.guardrails,

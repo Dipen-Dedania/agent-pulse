@@ -1,6 +1,6 @@
 import React, { useRef, useCallback, useEffect, useMemo, useState } from 'react';
 import { useIsDark } from '../../hooks/useTheme';
-import { ToolId, AgentState, ToolStatus, UsageStatus, UsageWindow, CodexUsageStatus, CursorUsageStatus, CopilotUsageStatus, CopilotQuotaWindow, AntigravityUsageStatus, AntigravityModelWindow, SchedulerStatus, BubbleSize, BubbleSoundId, BubbleConfig, BubbleFillMode, BubbleQuotaStyle, BubbleTooltipPayload, TourDemoState } from '../../../common/types';
+import { ToolId, AgentState, ToolStatus, UsageStatus, UsageWindow, ClaudeUsageWindow, CodexUsageStatus, CursorUsageStatus, CopilotUsageStatus, CopilotQuotaWindow, AntigravityUsageStatus, AntigravityModelWindow, GrokUsageStatus, SchedulerStatus, BubbleSize, BubbleSoundId, BubbleConfig, BubbleFillMode, BubbleQuotaStyle, BubbleTooltipPayload, TourDemoState } from '../../../common/types';
 import { GuardrailEvent } from '../../../common/guardrails';
 import { SecretAccessEvent } from '../../../common/secretProtection';
 import { TOOL_META } from '../../../common/toolMeta';
@@ -17,6 +17,7 @@ import {
   claudeArcRemaining,
   codexArcRemaining,
   cursorArcRemaining,
+  grokArcRemaining,
   copilotArcRemaining,
   antigravityArcRemaining,
 } from './quota';
@@ -111,9 +112,11 @@ function claudeTooltipLines(status: UsageStatus, showSevenDay: boolean, schedule
   const lines: string[] = [];
   if (status.state === 'ok' && status.snapshot) {
     const { fiveHour, sevenDay } = status.snapshot;
-    lines.push(`5h · ${100 - fiveHour.utilization}% left · resets ${formatRelativeReset(fiveHour.resetsAt)}`);
+    // resetsAt is null for an idle window: its clock starts on the next message.
+    const reset = (at: number | null) => (at === null ? 'not started' : `resets ${formatRelativeReset(at)}`);
+    lines.push(`5h · ${100 - fiveHour.utilization}% left · ${reset(fiveHour.resetsAt)}`);
     if (showSevenDay) {
-      lines.push(`7d · ${100 - sevenDay.utilization}% left · resets ${formatRelativeReset(sevenDay.resetsAt)}`);
+      lines.push(`7d · ${100 - sevenDay.utilization}% left · ${reset(sevenDay.resetsAt)}`);
     }
   } else {
     lines.push(status.message ?? `Claude usage: ${status.state}`);
@@ -152,6 +155,15 @@ function cursorTooltipLines(status: CursorUsageStatus): string[] {
     return [`${plan} · ${detail} · resets ${formatRelativeReset(s.plan.resetsAt)}`];
   }
   return [status.message ?? `Cursor usage: ${status.state}`];
+}
+
+function grokTooltipLines(status: GrokUsageStatus): string[] {
+  if (status.state === 'ok' && status.snapshot) {
+    const s = status.snapshot;
+    const plan = s.planName ? `Grok ${s.planName}` : 'Grok';
+    return [`${plan} · ${Math.round(s.plan.utilization)}% used · resets ${formatRelativeReset(s.plan.resetsAt)}`];
+  }
+  return [status.message ?? `Grok usage: ${status.state}`];
 }
 
 function copilotTooltipLines(status: CopilotUsageStatus): string[] {
@@ -207,15 +219,15 @@ interface UsageBarsProps {
 
 const UsageBars: React.FC<UsageBarsProps> = ({ status, isDark, showSevenDay, bar }) => {
   const isOk = status.state === 'ok' && !!status.snapshot;
-  const fiveHour: UsageWindow | undefined = status.snapshot?.fiveHour;
-  const sevenDay: UsageWindow | undefined = status.snapshot?.sevenDay;
+  const fiveHour: ClaudeUsageWindow | undefined = status.snapshot?.fiveHour;
+  const sevenDay: ClaudeUsageWindow | undefined = status.snapshot?.sevenDay;
 
   const trackColor = quotaTrackColor(isDark);
   const inactiveFill = quotaInactiveFill(isDark);
 
   // Bar fill represents REMAINING credit, not consumed credit — so a full
   // green bar = lots of headroom left, an empty red bar = nearly out.
-  const renderBar = (window: UsageWindow | undefined) => {
+  const renderBar = (window: ClaudeUsageWindow | undefined) => {
     const remaining = isOk && window ? 100 - window.utilization : 0;
     return (
       <Meter
@@ -280,8 +292,10 @@ const CodexUsageBars: React.FC<CodexUsageBarsProps> = ({ status, isDark, showSec
   );
 };
 
+// Also drives the Grok bubble: both are one plan-wide window with the same
+// state/snapshot.plan shape.
 interface CursorUsageBarsProps {
-  status: CursorUsageStatus;
+  status: CursorUsageStatus | GrokUsageStatus;
   isDark: boolean;
   bar: BarDims;
 }
@@ -422,6 +436,7 @@ const USAGE_REFRESH_CHANNELS: Partial<Record<ToolId, string>> = {
   'cursor':          'cursor-usage:refresh-now',
   'vscode-copilot':  'copilot-usage:refresh-now',
   'antigravity-cli': 'antigravity-usage:refresh-now',
+  'grok':            'grok-usage:refresh-now',
 };
 
 export const Bubble: React.FC<BubbleProps> = ({ toolId, demo = false }) => {
@@ -467,6 +482,7 @@ export const Bubble: React.FC<BubbleProps> = ({ toolId, demo = false }) => {
   const [cursorUsageStatus, setCursorUsageStatus] = useState<CursorUsageStatus>({ state: 'unknown' });
   const [copilotUsageStatus, setCopilotUsageStatus] = useState<CopilotUsageStatus>({ state: 'unknown' });
   const [antigravityUsageStatus, setAntigravityUsageStatus] = useState<AntigravityUsageStatus>({ state: 'unknown' });
+  const [grokUsageStatus, setGrokUsageStatus] = useState<GrokUsageStatus>({ state: 'unknown' });
   const [schedulerStatus, setSchedulerStatus] = useState<SchedulerStatus | null>(null);
   const [bubbleSize, setBubbleSize] = useState<BubbleSize>('medium');
   const [bubbleSound, setBubbleSound] = useState<BubbleSoundId>('pop');
@@ -492,7 +508,7 @@ export const Bubble: React.FC<BubbleProps> = ({ toolId, demo = false }) => {
   // backstop for a poll that dies without broadcasting.
   useEffect(() => {
     setRefreshingUsage(false);
-  }, [usageStatus, codexUsageStatus, cursorUsageStatus, copilotUsageStatus, antigravityUsageStatus]);
+  }, [usageStatus, codexUsageStatus, cursorUsageStatus, copilotUsageStatus, antigravityUsageStatus, grokUsageStatus]);
   useEffect(() => {
     if (!refreshingUsage) return;
     const timer = setTimeout(() => setRefreshingUsage(false), 15000);
@@ -607,6 +623,23 @@ export const Bubble: React.FC<BubbleProps> = ({ toolId, demo = false }) => {
     window.electron.on('cursor-usage:updated', handler);
     return () => {
       window.electron.off('cursor-usage:updated', handler);
+    };
+  }, [toolId]);
+
+  // Grok usage — only meaningful for the grok bubble.
+  useEffect(() => {
+    if (toolId !== 'grok') return;
+    window.electron
+      .invoke('grok-usage:get-current')
+      .then((s: GrokUsageStatus) => setGrokUsageStatus(s))
+      .catch((e: unknown) => logger.debug(`[Bubble:${toolId}] grok-usage:get-current failed`, e));
+
+    const handler = (_event: unknown, incoming: GrokUsageStatus) => {
+      setGrokUsageStatus(incoming);
+    };
+    window.electron.on('grok-usage:updated', handler);
+    return () => {
+      window.electron.off('grok-usage:updated', handler);
     };
   }, [toolId]);
 
@@ -952,7 +985,9 @@ export const Bubble: React.FC<BubbleProps> = ({ toolId, demo = false }) => {
             ? copilotArcRemaining(copilotUsageStatus)
             : toolId === 'antigravity-cli'
               ? antigravityArcRemaining(antigravityUsageStatus, visibleAntigravityModels(antigravityUsageStatus))
-              : null;
+              : toolId === 'grok'
+                ? grokArcRemaining(grokUsageStatus)
+                : null;
   const mascotWidth = mascotId
     ? (MASCOT_GEOMETRY[mascotId].width[renderSize] ?? MASCOT_GEOMETRY[mascotId].width.medium)
     : 0;
@@ -1047,11 +1082,13 @@ export const Bubble: React.FC<BubbleProps> = ({ toolId, demo = false }) => {
       lines.push(...copilotTooltipLines(copilotUsageStatus));
     } else if (toolId === 'antigravity-cli') {
       lines.push(...antigravityTooltipLines(antigravityUsageStatus, visibleAntigravityModels(antigravityUsageStatus)));
+    } else if (toolId === 'grok') {
+      lines.push(...grokTooltipLines(grokUsageStatus));
     }
     if (status?.currentTask) lines.unshift(status.currentTask);
 
     return { title: demo ? `${meta.label} · demo` : meta.label, subtitle: subtitle.join(' · '), lines, accent: glow };
-  }, [toolId, state, status?.activeAgents, status?.lastUpdated, status?.currentTask, usageStatus, codexUsageStatus, showCodexSecondary, cursorUsageStatus, copilotUsageStatus, antigravityUsageStatus, schedulerStatus, showSevenDay, meta.label, glow, tooltipClock, demo, demoUsage]);
+  }, [toolId, state, status?.activeAgents, status?.lastUpdated, status?.currentTask, usageStatus, codexUsageStatus, showCodexSecondary, cursorUsageStatus, copilotUsageStatus, antigravityUsageStatus, grokUsageStatus, schedulerStatus, showSevenDay, meta.label, glow, tooltipClock, demo, demoUsage]);
 
   // Push fresh content to the overlay while hovering (so usage updates show
   // live); the show/position/visibility is handled by the main process.
@@ -1420,6 +1457,24 @@ export const Bubble: React.FC<BubbleProps> = ({ toolId, demo = false }) => {
           </div>
         )}
 
+        {/* Same use-it-or-lose-it badge for the Grok bubble. */}
+        {toolId === 'grok' && grokUsageStatus.nudgeActive?.plan && (
+          <div
+            className='absolute -top-1 -right-1 w-4 h-4 rounded-full flex items-center justify-center'
+            style={{
+              background: isDark ? 'rgba(20,184,166,0.95)' : 'rgba(13,148,136,0.95)',
+              boxShadow: isDark
+                ? '0 0 8px rgba(20,184,166,0.7)'
+                : '0 0 6px rgba(13,148,136,0.5)',
+            }}
+            title='Unused Grok usage about to reset'
+          >
+            <svg viewBox='0 0 24 24' className='w-2.5 h-2.5' fill='white'>
+              <path d='M13 2L4.09 13.6h7.41L11 22l8.91-11.6h-7.41L13 2z' />
+            </svg>
+          </div>
+        )}
+
         {/* Same use-it-or-lose-it badge for the Copilot bubble. */}
         {toolId === 'vscode-copilot' &&
           (copilotUsageStatus.nudgeActive?.chat || copilotUsageStatus.nudgeActive?.completions) && (
@@ -1523,6 +1578,10 @@ export const Bubble: React.FC<BubbleProps> = ({ toolId, demo = false }) => {
 
           {toolId === 'antigravity-cli' && (
             <AntigravityUsageBars status={antigravityUsageStatus} isDark={isDark} bar={dims.bar} />
+          )}
+
+          {toolId === 'grok' && (
+            <CursorUsageBars status={grokUsageStatus} isDark={isDark} bar={dims.bar} />
           )}
         </>
       )}

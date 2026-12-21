@@ -30,7 +30,12 @@ export interface CredentialsResult {
 
 export interface CredentialsError {
   ok: false;
-  reason: 'missing' | 'malformed' | 'error';
+  /**
+   * `signed-out`: the credentials exist but Claude Code blanked the tokens
+   * because its terminal login ended. The Claude desktop app authenticates its
+   * own sessions and never writes this store, so chatting there doesn't refill it.
+   */
+  reason: 'missing' | 'malformed' | 'error' | 'signed-out';
   detail: string;
 }
 
@@ -71,7 +76,7 @@ function readFromKeychain(): Promise<CredentialsRead> {
           return;
         }
         // Keychain value is the full credentials JSON, same shape as the file.
-        const parsed = extractToken(raw);
+        const parsed = parseCredentials(raw);
         resolve(parsed);
       },
     );
@@ -84,13 +89,14 @@ function readFromFile(): CredentialsRead {
       return { ok: false, reason: 'missing', detail: `no file at ${CREDS_FILE_PATH}` };
     }
     const raw = fs.readFileSync(CREDS_FILE_PATH, 'utf8');
-    return extractToken(raw);
+    return parseCredentials(raw);
   } catch (e: any) {
     return { ok: false, reason: 'error', detail: e?.message ?? String(e) };
   }
 }
 
-function extractToken(raw: string): CredentialsRead {
+/** Parse the credentials JSON (same shape in the file and the macOS Keychain). */
+export function parseCredentials(raw: string): CredentialsRead {
   let parsed: any;
   try {
     parsed = JSON.parse(raw);
@@ -100,6 +106,18 @@ function extractToken(raw: string): CredentialsRead {
   const oauth = parsed?.claudeAiOauth;
   const token = oauth?.accessToken;
   if (typeof token !== 'string' || token.length === 0) {
+    // When the terminal login ends, Claude Code keeps the claudeAiOauth block
+    // (plan, scopes) but empties accessToken / refreshToken and records why in
+    // `loginEnded` (observed 2026-12: "time_limit"). That's a sign-in problem,
+    // not a broken file.
+    const loginEnded = typeof oauth?.loginEnded === 'string' ? oauth.loginEnded.trim() : '';
+    if (oauth && typeof oauth === 'object' && (token === '' || loginEnded !== '')) {
+      return {
+        ok: false,
+        reason: 'signed-out',
+        detail: `claudeAiOauth.accessToken empty${loginEnded ? ` (loginEnded: ${loginEnded})` : ''}`,
+      };
+    }
     return { ok: false, reason: 'malformed', detail: 'claudeAiOauth.accessToken missing' };
   }
   // Claude Code stores expiry as `expiresAt` (ms epoch). Optional — absent on

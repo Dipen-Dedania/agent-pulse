@@ -54,6 +54,13 @@ describe('dashboard data', () => {
     const rows = usageHeadroom({ ...emptyUsage, codex: { state: 'network-error', snapshot: { primary: { utilization: 0, resetsAt: 1 }, secondary: { utilization: 87, resetsAt: 2, windowSeconds: 604800 } } } });
     expect(rows.find((row) => row.toolId === 'openai-codex')).toMatchObject({ state: 'network-error', window: { label: 'Weekly', utilization: 87 } });
   });
+  it('adds a Grok row from the plan window, labelled by period', () => {
+    expect(usageHeadroom(emptyUsage).find((row) => row.toolId === 'grok')).toMatchObject({ state: 'unknown', window: undefined });
+    const rows = usageHeadroom({ ...emptyUsage, grok: { state: 'ok', snapshot: { plan: { utilization: 3, resetsAt: 5 }, period: null } } });
+    expect(rows.find((row) => row.toolId === 'grok')).toMatchObject({ state: 'ok', window: { label: 'Plan', utilization: 3 } });
+    const weekly = usageHeadroom({ ...emptyUsage, grok: { state: 'ok', snapshot: { plan: { utilization: 40, resetsAt: 5 }, period: 'weekly' } } });
+    expect(weekly.find((row) => row.toolId === 'grok')?.window?.label).toBe('Weekly');
+  });
   it('shows scheduler states without implying a run will start', () => {
     const status = { enabled: true, windowActive: false, nextWindowStartAt: null, runningCardId: null, waitingForIdle: false, queueReady: 0, usagePausedUntil: { claude: null, codex: null } } as BacklogSchedulerStatus;
     expect(scheduleSummary(null)).toContain('unavailable');

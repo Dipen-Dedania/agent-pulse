@@ -1,4 +1,4 @@
-import type { ToolId, ToolStatus, UsageState, UsageWindow, UsageStatus, CodexUsageStatus, CursorUsageStatus, CopilotUsageStatus, AntigravityUsageStatus } from '../../../common/types';
+import type { ToolId, ToolStatus, UsageState, UsageWindow, ClaudeUsageWindow, UsageStatus, CodexUsageStatus, CursorUsageStatus, CopilotUsageStatus, AntigravityUsageStatus, GrokUsageStatus } from '../../../common/types';
 import type { BacklogSchedulerStatus } from '../../../common/backlog-types';
 import { codexWindowLabel } from '../../../common/codexWindows';
 
@@ -29,6 +29,7 @@ export interface UsageSources {
   cursor: CursorUsageStatus;
   copilot: CopilotUsageStatus;
   antigravity: AntigravityUsageStatus;
+  grok?: GrokUsageStatus;
 }
 type Window = { label: string; utilization: number; resetsAt: number | null; unlimited?: boolean };
 export interface Headroom {
@@ -36,7 +37,8 @@ export interface Headroom {
 }
 export function usageHeadroom(sources: UsageSources): Headroom[] {
   const { claude, codex, cursor, copilot, antigravity } = sources;
-  const named = (label: string, value?: UsageWindow): Window[] => value ? [{ label, ...value }] : [];
+  const grok: GrokUsageStatus = sources.grok ?? { state: 'unknown' };
+  const named = (label: string, value?: UsageWindow | ClaudeUsageWindow): Window[] => value ? [{ label, ...value }] : [];
   const row = (toolId: ToolId, status: { state: UsageState; lastUpdated?: number }, windows: Window[]): Headroom => ({
     toolId, state: status.state, updated: status.lastUpdated,
     window: windows.filter((w) => Number.isFinite(w.utilization)).sort((a, b) => Number(!!a.unlimited) - Number(!!b.unlimited) || b.utilization - a.utilization)[0],
@@ -47,6 +49,7 @@ export function usageHeadroom(sources: UsageSources): Headroom[] {
     row('cursor', cursor, named('Plan', cursor.snapshot?.plan)),
     row('vscode-copilot', copilot, copilot.snapshot?.quotas ?? []),
     row('antigravity-cli', antigravity, (antigravity.snapshot?.models ?? []).map((w) => ({ ...w, label: w.displayName }))),
+    row('grok', grok, named(grok.snapshot?.period === 'weekly' ? 'Weekly' : grok.snapshot?.period === 'monthly' ? 'Monthly' : 'Plan', grok.snapshot?.plan)),
   ];
 }
 

@@ -74,6 +74,39 @@ describe('parseUsageResponse', () => {
     })).toBeNull();
   });
 
+  // Live 2026-12 payload: the 5-hour window had not been used since its reset.
+  it('accepts an idle window whose resets_at is null', () => {
+    const out = parseUsageResponse({
+      five_hour: {
+        utilization: 0, utilization_precise: 0, resets_at: null,
+        limit_dollars: null, used_dollars: null, remaining_dollars: null, locked_reason: null,
+      },
+      seven_day: { utilization: 35, utilization_precise: 34.7, resets_at: '2026-12-19T20:59:59.592391+00:00' },
+    });
+    expect(out).toEqual({
+      fiveHour: { utilization: 0, resetsAt: null },
+      sevenDay: { utilization: 35, resetsAt: Date.parse('2026-12-19T20:59:59.592391+00:00') },
+    });
+  });
+
+  it('treats an absent resets_at the same as null', () => {
+    const out = parseUsageResponse({
+      five_hour: { utilization: 0 },
+      seven_day: { utilization: 0, resets_at: null },
+    });
+    expect(out?.fiveHour.resetsAt).toBeNull();
+    expect(out?.sevenDay.resetsAt).toBeNull();
+  });
+
+  it('skips an idle legacy per-model window instead of listing it', () => {
+    const out = parseUsageResponse({
+      five_hour: { utilization: 5, resets_at: 1742651200 },
+      seven_day: { utilization: 6, resets_at: 1743120000 },
+      seven_day_opus: { utilization: 0, resets_at: null },
+    });
+    expect(out?.scopedLimits).toBeUndefined();
+  });
+
   it('returns null when resets_at is unparseable', () => {
     expect(parseUsageResponse({
       five_hour: { utilization: 10, resets_at: 'not-a-date' },

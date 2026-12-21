@@ -3,6 +3,11 @@
 //
 // - Utilization field name variants: `utilization` or `used_percentage`.
 // - `resets_at` may be a Unix-seconds number or an ISO-8601 string.
+// - `resets_at` is null (or absent) while a window is idle — nothing used
+//   since its last reset, so no clock is running. Observed 2026-12 as
+//   five_hour: { utilization: 0, resets_at: null }. That's a valid window
+//   with `resetsAt: null`, not a parse failure; a value that is present but
+//   unparseable still fails.
 // - Numbers that arrive as strings ("42") are coerced.
 //
 // Beyond the two windows (required), the payload carries optional blocks we
@@ -24,7 +29,7 @@
 // Returns `null` if the payload cannot be made sense of — caller surfaces
 // "unavailable" rather than throwing.
 
-import { ClaudeExtraUsage, ClaudeScopedLimit, UsageSnapshot, UsageWindow } from '../../common/types';
+import { ClaudeExtraUsage, ClaudeScopedLimit, ClaudeUsageWindow, UsageSnapshot } from '../../common/types';
 
 export function parseUsageResponse(raw: unknown): UsageSnapshot | null {
   if (!raw || typeof raw !== 'object') return null;
@@ -165,7 +170,8 @@ function parseScopedLimits(obj: Record<string, unknown>): ClaudeScopedLimit[] {
   ];
   for (const [key, label] of legacy) {
     const w = parseWindow(obj[key]);
-    if (w) push(label, w.utilization, w.resetsAt);
+    // An idle per-model window has nothing to show; skip it like limits[] does.
+    if (w && w.resetsAt !== null) push(label, w.utilization, w.resetsAt);
   }
 
   return out;
@@ -174,19 +180,23 @@ function parseScopedLimits(obj: Record<string, unknown>): ClaudeScopedLimit[] {
 // Exported for the statusline ingest path (src/main/bridge/statusline.ts):
 // Claude Code's statusline JSON carries the same window shape under
 // rate_limits.five_hour / seven_day, with the same field-name variants.
-export function parseRateLimitWindow(raw: unknown): UsageWindow | null {
+export function parseRateLimitWindow(raw: unknown): ClaudeUsageWindow | null {
   return parseWindow(raw);
 }
 
-function parseWindow(raw: unknown): UsageWindow | null {
+function parseWindow(raw: unknown): ClaudeUsageWindow | null {
   if (!raw || typeof raw !== 'object') return null;
   const obj = raw as Record<string, unknown>;
 
   const utilization = coerceNumber(obj.utilization ?? obj.used_percentage);
   if (utilization === null) return null;
 
-  const resetsAt = parseResetsAt(obj.resets_at);
-  if (resetsAt === null) return null;
+  // null / absent = idle window (no reset scheduled). Anything else must parse.
+  let resetsAt: number | null = null;
+  if (obj.resets_at !== null && obj.resets_at !== undefined) {
+    resetsAt = parseResetsAt(obj.resets_at);
+    if (resetsAt === null) return null;
+  }
 
   return {
     utilization: clamp(utilization, 0, 100),

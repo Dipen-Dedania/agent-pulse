@@ -226,6 +226,15 @@ export interface UsageWindow {
   windowSeconds?: number; // rolling-window length (Codex reports it; Claude's windows are fixed 5h/7d)
 }
 
+// Claude's own 5-hour / 7-day windows. Unlike the other providers' windows
+// these can be idle: the endpoint sends `resets_at: null` when nothing has
+// been used since the last reset, because the clock only starts on the next
+// message. Readers must treat a null reset as "no reset scheduled".
+export interface ClaudeUsageWindow {
+  utilization: number;      // 0–100
+  resetsAt: number | null;  // ms epoch; null while the window is idle
+}
+
 // Claude "extra usage" — pay-as-you-go credits that cover you once a plan
 // window is exhausted. Parsed from `extra_usage` + `spend` on the OAuth usage
 // endpoint. Money is in whole currency units (dollars), never minor units.
@@ -253,9 +262,9 @@ export interface ClaudeScopedLimit {
 }
 
 export interface UsageSnapshot {
-  fiveHour: UsageWindow;
-  sevenDay: UsageWindow;
-  extraUsage?: ClaudeExtraUsage;      // HTTP poll only — statusline pushes don't carry it
+  fiveHour: ClaudeUsageWindow;
+  sevenDay: ClaudeUsageWindow;
+  extraUsage?: ClaudeExtraUsage;     // HTTP poll only — statusline pushes don't carry it
   scopedLimits?: ClaudeScopedLimit[]; // HTTP poll only
   planType?: string;                  // credentials `subscriptionType` ("team" | "max" | "pro" | …)
 }
@@ -400,6 +409,33 @@ export interface CursorUsageStatus {
   lastUpdated?: number;
   message?: string;
   nudgeActive?: CursorUsageNudgeFlags;
+}
+
+// ─── Grok plan usage ─────────────────────────────────────────────────────────
+// Sourced from the Grok CLI's own `grok usage --json` (CLI 1.0.112+; older
+// builds only print per-session token usage). The CLI keeps its own login
+// fresh, so we never touch ~/.grok/auth.json. One plan-wide pool: `utilization`
+// is `usedPercent`, `resetsAt` is the CLI's `resetsAt`. See grok-usage-plan.md.
+
+export interface GrokUsageSnapshot {
+  plan: UsageWindow;               // utilization = usedPercent, resetsAt = resetsAt
+  planName?: string;               // "Free", "Plus", "SuperGrok Heavy", … shown verbatim
+  period?: string | null;          // "weekly" | "monthly" | …; null on Free today
+  payAsYouGo?: string;             // payAsYouGo.mode: "disabled" | "enabled" | …
+  partialFailure?: string | null;  // non-fatal upstream note, shown muted
+  cliVersion?: string;
+}
+
+export interface GrokUsageNudgeFlags {
+  plan: boolean;
+}
+
+export interface GrokUsageStatus {
+  state: UsageState;
+  snapshot?: GrokUsageSnapshot;
+  lastUpdated?: number;
+  message?: string;
+  nudgeActive?: GrokUsageNudgeFlags;
 }
 
 // ─── GitHub Copilot usage ────────────────────────────────────────────────────

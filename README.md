@@ -9,7 +9,7 @@
 <p align="center">
   <a href="https://github.com/Dipen-Dedania/agent-pulse/actions/workflows/ci.yml"><img src="https://github.com/Dipen-Dedania/agent-pulse/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
   <a href="https://github.com/Dipen-Dedania/agent-pulse/releases/latest"><img src="https://img.shields.io/github/v/release/Dipen-Dedania/agent-pulse" alt="Latest release" /></a>
-  <a href="LICENSE.md"><img src="https://img.shields.io/badge/license-AGPL--3.0-blue" alt="License: AGPL-3.0" /></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-AGPL--3.0-blue" alt="License: AGPL-3.0" /></a>
   <img src="https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-lightgrey" alt="Platforms" />
   <a href="https://github.com/sponsors/Dipen-Dedania"><img src="https://img.shields.io/badge/Sponsor-GitHub-pink?logo=github" alt="Sponsor" /></a>
   <img src="https://img.shields.io/github/downloads/Dipen-Dedania/agent-pulse/total" alt="GitHub Downloads (all releases)" />
@@ -351,6 +351,6 @@ If Agent Pulse has been useful to you, please consider sponsoring its developmen
 
 ## License
 
-Agent Pulse is open source under **AGPLv3** — see [LICENSE.md](LICENSE.md). For commercial use without AGPL obligations, a paid license is available: contact dipen27891@gmail.com.
+Agent Pulse is open source under **AGPLv3** — see [LICENSE](LICENSE). For commercial use without AGPL obligations, a paid license is available — see [COMMERCIAL-LICENSE.md](COMMERCIAL-LICENSE.md) or contact dipen27891@gmail.com.
 
 External contributions are accepted under the project [CLA](CLA.md), which keeps the dual-licensing model possible while contributors retain ownership of their work.

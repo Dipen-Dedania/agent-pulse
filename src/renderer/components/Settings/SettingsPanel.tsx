@@ -6,7 +6,7 @@ import { hasPendingUpdate } from '../../../common/updater-types';
 import { useUpdaterState } from '../../hooks/useUpdaterState';
 import { AnimatePresence, motion } from 'framer-motion';
 import { smooth, tabContent, tabContentTransition } from '../../motion';
-import { ToolId, UsageStatus, CodexUsageStatus, CursorUsageStatus, CopilotUsageStatus, AntigravityUsageStatus, SchedulerStatus, BubbleConfig, AttentionConfig, StatusLineConfig, StatusLineDetectInfo, CodexStatusLineConfig, CodexStatusLineDetectInfo, TourState } from '../../../common/types';
+import { ToolId, UsageStatus, CodexUsageStatus, CursorUsageStatus, CopilotUsageStatus, AntigravityUsageStatus, GrokUsageStatus, SchedulerStatus, BubbleConfig, AttentionConfig, StatusLineConfig, StatusLineDetectInfo, CodexStatusLineConfig, CodexStatusLineDetectInfo, TourState } from '../../../common/types';
 import { TOOL_META, HookInfo } from '../../../common/toolMeta';
 import { logger } from '../../../common/logger';
 import { StatesReference } from './StatesReference';
@@ -16,6 +16,7 @@ import { CodexUsageSection, CodexUsageConfigUI } from './CodexUsageSection';
 import { CursorUsageSection, CursorUsageConfigUI } from './CursorUsageSection';
 import { CopilotUsageSection, CopilotUsageConfigUI } from './CopilotUsageSection';
 import { AntigravityUsageSection, AntigravityUsageConfigUI } from './AntigravityUsageSection';
+import { GrokUsageSection, GrokUsageConfigUI } from './GrokUsageSection';
 import { SchedulerSection, SchedulerConfigUI } from './SchedulerSection';
 import { BubbleSection } from './BubbleSection';
 import { AttentionSection } from './AttentionSection';
@@ -291,6 +292,8 @@ export const SettingsPanel: React.FC<{ initialTab?: TabId; onBack?: () => void }
   const [copilotUsageStatus, setCopilotUsageStatus] = useState<CopilotUsageStatus>({ state: 'unknown' });
   const [antigravityUsageConfig, setAntigravityUsageConfig] = useState<AntigravityUsageConfigUI | null>(null);
   const [antigravityUsageStatus, setAntigravityUsageStatus] = useState<AntigravityUsageStatus>({ state: 'unknown' });
+  const [grokUsageConfig, setGrokUsageConfig] = useState<GrokUsageConfigUI | null>(null);
+  const [grokUsageStatus, setGrokUsageStatus] = useState<GrokUsageStatus>({ state: 'unknown' });
   const [schedulerConfig, setSchedulerConfig] = useState<SchedulerConfigUI | null>(null);
   const [codexSchedulerConfig, setCodexSchedulerConfig] = useState<SchedulerConfigUI | null>(null);
   const [backlogSchedulerConfig, setBacklogSchedulerConfig] = useState<BacklogSchedulerConfig | null>(null);
@@ -416,6 +419,7 @@ export const SettingsPanel: React.FC<{ initialTab?: TabId; onBack?: () => void }
         if (config?.cursorUsage) setCursorUsageConfig(config.cursorUsage);
         if (config?.copilotUsage) setCopilotUsageConfig(config.copilotUsage);
         if (config?.antigravityUsage) setAntigravityUsageConfig(config.antigravityUsage);
+        if (config?.grokUsage) setGrokUsageConfig(config.grokUsage);
         if (config?.scheduler) setSchedulerConfig(config.scheduler);
         if (config?.codexScheduler) setCodexSchedulerConfig(config.codexScheduler);
         if (config?.backlogScheduler) setBacklogSchedulerConfig(config.backlogScheduler);
@@ -441,6 +445,7 @@ export const SettingsPanel: React.FC<{ initialTab?: TabId; onBack?: () => void }
           initialCursorUsage,
           initialCopilotUsage,
           initialAntigravityUsage,
+          initialGrokUsage,
           initialScheduler,
           initialCodexScheduler,
         ] = await Promise.all([
@@ -451,6 +456,7 @@ export const SettingsPanel: React.FC<{ initialTab?: TabId; onBack?: () => void }
           quiet<CursorUsageStatus>('cursor-usage:get-current'),
           quiet<CopilotUsageStatus>('copilot-usage:get-current'),
           quiet<AntigravityUsageStatus>('antigravity-usage:get-current'),
+          quiet<GrokUsageStatus>('grok-usage:get-current'),
           quiet<SchedulerStatus>('scheduler:get-current'),
           quiet<SchedulerStatus>('codex-scheduler:get-current'),
         ]);
@@ -461,6 +467,7 @@ export const SettingsPanel: React.FC<{ initialTab?: TabId; onBack?: () => void }
         if (initialCursorUsage) setCursorUsageStatus(initialCursorUsage);
         if (initialCopilotUsage) setCopilotUsageStatus(initialCopilotUsage);
         if (initialAntigravityUsage) setAntigravityUsageStatus(initialAntigravityUsage);
+        if (initialGrokUsage) setGrokUsageStatus(initialGrokUsage);
         if (initialScheduler) setSchedulerStatus(initialScheduler);
         if (initialCodexScheduler) setCodexSchedulerStatus(initialCodexScheduler);
       } catch (error) {
@@ -527,6 +534,12 @@ export const SettingsPanel: React.FC<{ initialTab?: TabId; onBack?: () => void }
     const handler = (_event: unknown, incoming: AntigravityUsageStatus) => setAntigravityUsageStatus(incoming);
     window.electron.on('antigravity-usage:updated', handler);
     return () => window.electron.off('antigravity-usage:updated', handler);
+  }, []);
+
+  useEffect(() => {
+    const handler = (_event: unknown, incoming: GrokUsageStatus) => setGrokUsageStatus(incoming);
+    window.electron.on('grok-usage:updated', handler);
+    return () => window.electron.off('grok-usage:updated', handler);
   }, []);
 
   useEffect(() => {
@@ -602,6 +615,19 @@ export const SettingsPanel: React.FC<{ initialTab?: TabId; onBack?: () => void }
 
   const handleCursorUsageRefresh = () => {
     window.electron.send('cursor-usage:refresh-now');
+  };
+
+  const handleGrokUsageConfigChange = async (partial: Partial<GrokUsageConfigUI>) => {
+    try {
+      const updated = await window.electron.invoke('grok-usage:update-config', partial);
+      setGrokUsageConfig(updated);
+    } catch (e) {
+      logger.error('[SettingsPanel] failed to update Grok usage config', e);
+    }
+  };
+
+  const handleGrokUsageRefresh = () => {
+    window.electron.send('grok-usage:refresh-now');
   };
 
   const handleCopilotUsageConfigChange = async (partial: Partial<CopilotUsageConfigUI>) => {
@@ -927,7 +953,7 @@ export const SettingsPanel: React.FC<{ initialTab?: TabId; onBack?: () => void }
           exit='exit'
           transition={tabContentTransition}
         >
-      {activeTab === 'home' && <HomeDashboard tools={tools} loading={loading} usage={{ claude: usageStatus, codex: codexUsageStatus, cursor: cursorUsageStatus, copilot: copilotUsageStatus, antigravity: antigravityUsageStatus }} onNavigate={navigate} />}
+      {activeTab === 'home' && <HomeDashboard tools={tools} loading={loading} usage={{ claude: usageStatus, codex: codexUsageStatus, cursor: cursorUsageStatus, copilot: copilotUsageStatus, antigravity: antigravityUsageStatus, grok: grokUsageStatus }} onNavigate={navigate} />}
       {activeTab === 'hooks' && (loading ? (
         <div className='flex items-center gap-3 text-muted'>
           <Spinner size='md' />
@@ -1091,6 +1117,7 @@ export const SettingsPanel: React.FC<{ initialTab?: TabId; onBack?: () => void }
           { toolId: 'cursor', hasConfig: !!cursorUsageConfig },
           { toolId: 'vscode-copilot', hasConfig: !!copilotUsageConfig },
           { toolId: 'antigravity-cli', hasConfig: !!antigravityUsageConfig },
+          { toolId: 'grok', hasConfig: !!grokUsageConfig },
         ];
         const available = providers.filter((p) => p.hasConfig);
         if (available.length === 0) {
@@ -1223,6 +1250,15 @@ export const SettingsPanel: React.FC<{ initialTab?: TabId; onBack?: () => void }
                 status={antigravityUsageStatus}
                 onChange={handleAntigravityUsageConfigChange}
                 onRefresh={handleAntigravityUsageRefresh}
+              />
+            )}
+
+            {active === 'grok' && grokUsageConfig && (
+              <GrokUsageSection
+                config={grokUsageConfig}
+                status={grokUsageStatus}
+                onChange={handleGrokUsageConfigChange}
+                onRefresh={handleGrokUsageRefresh}
               />
             )}
             </motion.div>

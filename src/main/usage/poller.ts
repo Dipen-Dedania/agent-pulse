@@ -46,7 +46,7 @@ export class UsagePoller {
   private config: UsageConfig;
   private listeners: Set<UsageStatusListener> = new Set();
   /** Last reset timestamp we fired a cap-warning for, per window. */
-  private lastCapNotified: Record<WindowKey, number> = { fiveHour: 0, sevenDay: 0 };
+  private lastCapNotified: Record<WindowKey, number | null> = { fiveHour: 0, sevenDay: 0 };
   /** Last reset timestamp we fired a nudge for, per window. */
   private lastNudgeNotified: Record<WindowKey, number> = { fiveHour: 0, sevenDay: 0 };
   /** Tracks whether the current scheduled wakeup is in a backoff state. */
@@ -203,7 +203,9 @@ export class UsagePoller {
       logger.warn(`[UsagePoller] credentials unavailable (${creds.reason}): ${creds.detail}`);
       this.setStatus({
         state: 'unauthenticated',
-        message: 'No Claude Code credentials found. Sign in to Claude Code, then click Refresh.',
+        message: creds.reason === 'signed-out'
+          ? 'Claude Code\'s terminal sign-in has ended. Run "claude" in a terminal and use /login, then click Refresh. The Claude desktop app\'s sign-in is separate and can\'t be read here.'
+          : 'No Claude Code credentials found. Sign in to Claude Code, then click Refresh.',
       });
       return; // pause until manual refresh
     }
@@ -336,33 +338,37 @@ export class UsagePoller {
     for (const key of WINDOW_KEYS) {
       const w = snapshot[key];
       const remaining = 100 - w.utilization;
-      const msUntilReset = w.resetsAt - Date.now();
+      // An idle window (resetsAt null) has no reset to count down to, so the
+      // "use it before it resets" nudge can't apply.
+      const resetsAt = w.resetsAt;
+      const msUntilReset = resetsAt === null ? null : resetsAt - Date.now();
 
       if (this.config.capWarning.enabled && remaining <= this.config.capWarning.threshold) {
-        this.fireCapWarning(key, remaining, w.resetsAt);
+        this.fireCapWarning(key, remaining, resetsAt);
       }
 
-      const nudgeCondition =
+      if (
         this.config.nudge.enabled &&
         remaining >= this.config.nudge.threshold &&
+        resetsAt !== null &&
+        msUntilReset !== null &&
         msUntilReset > 0 &&
-        msUntilReset <= NUDGE_LEAD_MS;
-
-      if (nudgeCondition) {
+        msUntilReset <= NUDGE_LEAD_MS
+      ) {
         flags[key] = true;
-        this.fireNudge(key, remaining, w.resetsAt);
+        this.fireNudge(key, remaining, resetsAt);
       }
     }
     return flags;
   }
 
-  private fireCapWarning(key: WindowKey, remaining: number, resetsAt: number) {
+  private fireCapWarning(key: WindowKey, remaining: number, resetsAt: number | null) {
     if (this.lastCapNotified[key] === resetsAt) return; // debounce per reset cycle
     this.lastCapNotified[key] = resetsAt;
     try {
       new Notification({
         title: `Claude usage: ${Math.round(remaining)}% left`,
-        body: `Your ${WINDOW_LABEL[key]} window is almost out. Resets ${formatRelative(resetsAt)}.`,
+        body: `Your ${WINDOW_LABEL[key]} window is almost out.${resetsAt === null ? '' : ` Resets ${formatRelative(resetsAt)}.`}`,
         silent: false,
       }).show();
     } catch (e) {

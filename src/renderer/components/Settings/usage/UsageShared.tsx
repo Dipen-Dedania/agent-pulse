@@ -41,7 +41,16 @@ const STATE_TONE: Record<UsageState, BadgeTone> = {
   'network-error': 'danger',
 };
 
-export function formatRelativeReset(targetMs: number | undefined): string {
+/**
+ * Sub-line under a Claude window's bar. `null` is an idle window — nothing used
+ * since its last reset, so its clock hasn't started; `undefined` is no data yet.
+ */
+export function claudeResetLine(resetsAt: number | null | undefined): string {
+  if (resetsAt === null) return 'Starts with your next message';
+  return `Resets ${formatRelativeReset(resetsAt)}`;
+}
+
+export function formatRelativeReset(targetMs: number | null | undefined): string {
   if (!targetMs) return '—';
   const diff = targetMs - Date.now();
   if (diff <= 0) return 'now';

@@ -9,6 +9,7 @@ import {
   UsageMessage,
   NotificationsGroup,
   PollIntervalInput,
+  claudeResetLine,
   formatRelativeReset,
 } from './usage/UsageShared';
 
@@ -123,8 +124,10 @@ export const UsageSection: React.FC<Props> = ({ config, status, onChange, onRefr
           tone='danger'
           message={
             <>
-              Extra usage spend limit reached. Plan windows still apply — 5-hour window resets{' '}
-              {formatRelativeReset(snapshot.fiveHour.resetsAt)}.
+              Extra usage spend limit reached. Plan windows still apply
+              {snapshot.fiveHour.resetsAt !== null &&
+                ` — 5-hour window resets ${formatRelativeReset(snapshot.fiveHour.resetsAt)}`}
+              .
             </>
           }
         />
@@ -136,12 +139,12 @@ export const UsageSection: React.FC<Props> = ({ config, status, onChange, onRefr
           <QuotaBar
             label='5-hour window'
             remaining={snapshot ? 100 - snapshot.fiveHour.utilization : null}
-            sub={`Resets ${formatRelativeReset(snapshot?.fiveHour.resetsAt)}`}
+            sub={claudeResetLine(snapshot?.fiveHour.resetsAt)}
           />
           <QuotaBar
             label='7-day window'
             remaining={snapshot ? 100 - snapshot.sevenDay.utilization : null}
-            sub={`Resets ${formatRelativeReset(snapshot?.sevenDay.resetsAt)}`}
+            sub={claudeResetLine(snapshot?.sevenDay.resetsAt)}
           />
           {scoped.map((lim) => (
             <QuotaBar

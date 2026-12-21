@@ -31,7 +31,7 @@ export interface PopulationDeps {
   store: BacklogStore;
   getConfig: () => BacklogPopulationConfig;
   /** Same snapshot the engine uses; null = unknown. utilization is 0–100. */
-  getUsage?: () => { utilization: number; resetsAt: number } | null;
+  getUsage?: () => { utilization: number; resetsAt: number | null } | null;
   /** Reuse the board's `backlog:changed` broadcaster — hydrate carries population state. */
   broadcast: () => void;
 }

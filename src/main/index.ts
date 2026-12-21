@@ -19,7 +19,7 @@ import { writeHermesConnection, publishHermesHelper } from './bridge/hermes-conn
 import { ToolDetector, DetectionResult } from './installer/detector';
 import { ConfigWriter } from './installer/config-writer';
 import path from 'path';
-import { loadConfig, saveConfig, defaultStatusLineConfig, migrateBacklogScheduler, migrateBacklogPopulation, migrateBacklogTemplates, migrateAppearance, UserConfig, UsageConfig, CodexUsageConfig, CursorUsageConfig, CopilotUsageConfig, AntigravityUsageConfig, AnalyticsConfig, SchedulerConfig, DetectionCache } from './user-config';
+import { loadConfig, saveConfig, defaultStatusLineConfig, migrateBacklogScheduler, migrateBacklogPopulation, migrateBacklogTemplates, migrateAppearance, UserConfig, UsageConfig, CodexUsageConfig, CursorUsageConfig, CopilotUsageConfig, AntigravityUsageConfig, GrokUsageConfig, AnalyticsConfig, SchedulerConfig, DetectionCache } from './user-config';
 import { createBootSequence, BootSequence } from './boot-sequence';
 import { TOOL_META } from '../common/toolMeta';
 import { BacklogPopulationConfig, BacklogSchedulerConfig, BacklogTemplate } from '../common/backlog-types';
@@ -48,6 +48,7 @@ import { CodexUsagePoller } from './codex-usage/poller';
 import { CursorUsagePoller } from './cursor-usage/poller';
 import { CopilotUsagePoller } from './copilot-usage/poller';
 import { AntigravityUsagePoller } from './antigravity-usage/poller';
+import { GrokUsagePoller } from './grok-usage/poller';
 import { LlmPricingPoller } from './llm-pricing/poller';
 import { Scheduler, ClaudeScheduler, claudeSchedulerDeps } from './scheduler/scheduler';
 import { CodexScheduler, codexSchedulerDeps } from './scheduler/codex-provider';
@@ -103,6 +104,7 @@ class AgentPulseApp {
   private cursorUsagePoller: CursorUsagePoller;
   private copilotUsagePoller: CopilotUsagePoller;
   private antigravityUsagePoller: AntigravityUsagePoller;
+  private grokUsagePoller: GrokUsagePoller;
   private llmPricingPoller: LlmPricingPoller;
   private scheduler: ClaudeScheduler;
   private codexScheduler: CodexScheduler;
@@ -236,6 +238,7 @@ class AgentPulseApp {
     this.cursorUsagePoller = new CursorUsagePoller(this.userConfig.cursorUsage);
     this.copilotUsagePoller = new CopilotUsagePoller(this.userConfig.copilotUsage);
     this.antigravityUsagePoller = new AntigravityUsagePoller(this.userConfig.antigravityUsage);
+    this.grokUsagePoller = new GrokUsagePoller(this.userConfig.grokUsage);
     this.llmPricingPoller = new LlmPricingPoller();
     // Scheduler consumes the usage poller (live 5-hour resetsAt), so construct
     // it after the poller exists.
@@ -401,6 +404,7 @@ class AgentPulseApp {
           { name: 'usage-poller:cursor', run: () => { this.cursorUsagePoller.init(); this.cursorUsagePoller.start(); } },
           { name: 'usage-poller:copilot', run: () => { this.copilotUsagePoller.init(); this.copilotUsagePoller.start(); } },
           { name: 'usage-poller:antigravity', run: () => { this.antigravityUsagePoller.init(); this.antigravityUsagePoller.start(); } },
+          { name: 'usage-poller:grok', run: () => { this.grokUsagePoller.init(); this.grokUsagePoller.start(); } },
           // Refresh model pricing from LiteLLM (cached daily; bundled fallback).
           { name: 'llm-pricing', run: () => { this.llmPricingPoller.init(); this.llmPricingPoller.start(); } },
           // Schedulers consume the usage pollers (live 5-hour resetsAt), so
@@ -523,6 +527,7 @@ class AgentPulseApp {
       this.cursorUsagePoller.stop();
       this.copilotUsagePoller.stop();
       this.antigravityUsagePoller.stop();
+      this.grokUsagePoller.stop();
       this.llmPricingPoller.stop();
       this.scheduler.stop();
       this.codexScheduler.stop();
@@ -630,6 +635,7 @@ class AgentPulseApp {
       codexUsagePoller: this.codexUsagePoller,
       cursorUsagePoller: this.cursorUsagePoller,
       antigravityUsagePoller: this.antigravityUsagePoller,
+      grokUsagePoller: this.grokUsagePoller,
       redactTaskText: this.userConfig.analytics.redactTaskText,
       idleGapMinutes: this.userConfig.analytics.idleGapMinutes,
     });
@@ -981,6 +987,17 @@ class AgentPulseApp {
       const updated = this.userConfig.antigravityUsage;
       for (const win of BrowserWindow.getAllWindows()) {
         if (!win.isDestroyed()) win.webContents.send('antigravity-usage:config-updated', updated);
+      }
+      return updated;
+    });
+
+    ipcMain.handle('grok-usage:update-config', (_event, partial: Partial<GrokUsageConfig>) => {
+      this.userConfig.grokUsage = { ...this.userConfig.grokUsage, ...partial };
+      saveConfig(this.userConfig);
+      this.grokUsagePoller.applyConfig(this.userConfig.grokUsage);
+      const updated = this.userConfig.grokUsage;
+      for (const win of BrowserWindow.getAllWindows()) {
+        if (!win.isDestroyed()) win.webContents.send('grok-usage:config-updated', updated);
       }
       return updated;
     });

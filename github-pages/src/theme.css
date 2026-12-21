@@ -354,5 +354,45 @@ body {
 .chapter-tabs[data-glass-moving] [data-glass-highlight] { opacity: 0; }
 .chapter-progress { position: absolute; inset: auto 20% 3px; height: 2px; }
 .chapter-progress span { display: block; height: 100%; border-radius: 2px; background: var(--color-signal-blue); }
-.gallery-overlay[open] { display: flex; }
-.gallery-overlay::backdrop { background: rgb(8 26 34 / 86%); backdrop-filter: blur(12px); }
+html:has(.screenshot-lightbox[open]) { overflow: hidden; }
+.screenshot-lightbox[open] {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  margin: auto;
+  padding: clamp(10px, 3vw, 40px);
+  width: min(100%, 1500px);
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  background: transparent;
+  overflow: visible;
+}
+.screenshot-lightbox::backdrop {
+  background: rgb(8 26 46 / 74%);
+  backdrop-filter: blur(14px) saturate(130%);
+}
+.screenshot-lightbox button {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  cursor: pointer;
+}
+.screenshot-lightbox button:hover { background: rgb(255 255 255 / 70%); }
+.screenshot-lightbox button:focus-visible, .screenshot-trigger:focus-visible {
+  outline: 3px solid var(--color-signal-blue);
+  outline-offset: 2px;
+}
+.screenshot-lightbox svg {
+  width: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}

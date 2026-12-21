@@ -8,6 +8,11 @@ import limitReset from './content/claude-code-5-hour-limit-reset';
 import installMac from './content/install-agent-pulse-mac';
 import maximizeSessions from './content/maximize-claude-code-codex-sessions';
 import antigravityQuota from './content/antigravity-free-weekly-quota';
+import codexLimits from './content/codex-usage-limits';
+import multipleAgents from './content/monitor-multiple-ai-coding-agents';
+import grokBuild from './content/cursor-grok-build-usage';
+import trackerRoundup from './content/best-claude-code-usage-trackers';
+import quotaWatcher from './content/antigravity-quota-watcher';
 
 /** Every standalone page, in the same order as pageLinks in ./links. */
 export const seoPages: SeoPage[] = [
@@ -20,6 +25,11 @@ export const seoPages: SeoPage[] = [
   installMac,
   maximizeSessions,
   antigravityQuota,
+  codexLimits,
+  multipleAgents,
+  grokBuild,
+  trackerRoundup,
+  quotaWatcher,
 ];
 
 export function findPage(slug: string): SeoPage | undefined {

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { FeatureSectionData, BubbleState } from '../data/features';
 import GradientBlob from './GradientBlob';
+import ScreenshotLightbox from './ScreenshotLightbox';
 
 interface FeatureSectionProps {
   feature: FeatureSectionData;
@@ -29,6 +30,7 @@ function StateDot({ state }: { state: BubbleState }) {
 // ─── Screenshot card with graceful fallback ──────────────────────────────────
 function ScreenshotCard({ feature }: { feature: FeatureSectionData }) {
   const [imgError, setImgError] = useState(false);
+  const [open, setOpen] = useState(false);
 
   return (
     // Blob wrapper — blob sits underneath the card
@@ -51,17 +53,31 @@ function ScreenshotCard({ feature }: { feature: FeatureSectionData }) {
             </span>
           </div>
         ) : (
-          <img
-            src={feature.screenshot}
-            alt={feature.screenshotAlt}
-            loading="lazy"
-            width={1600}
-            height={1000}
-            className="block w-full rounded-[10px]"
-            onError={() => setImgError(true)}
-          />
+          <button
+            type="button"
+            className="screenshot-trigger group relative block w-full cursor-zoom-in rounded-[10px]"
+            aria-label={`Enlarge screenshot: ${feature.screenshotAlt}`}
+            aria-haspopup="dialog"
+            onClick={() => setOpen(true)}
+          >
+            <img
+              src={feature.screenshot}
+              alt={feature.screenshotAlt}
+              loading="lazy"
+              width={1600}
+              height={1000}
+              className="block w-full rounded-[10px]"
+              onError={() => setImgError(true)}
+            />
+            <span className="absolute bottom-3 right-3 grid size-10 place-items-center rounded-full border border-white/80 bg-white/85 text-midnight-navy shadow-sm backdrop-blur-md transition-colors group-hover:bg-white" aria-hidden>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7" />
+              </svg>
+            </span>
+          </button>
         )}
       </div>
+      {open && <ScreenshotLightbox initialFeature={feature} onClose={() => setOpen(false)} />}
 
       {/* Optional caption beneath the card */}
       {feature.caption && (

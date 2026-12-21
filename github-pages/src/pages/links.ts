@@ -70,6 +70,31 @@ export const pageLinks: PageLink[] = [
     label: 'Make the most of Antigravity’s free weekly quota',
     group: 'guide',
   },
+  {
+    slug: 'codex-usage-limits',
+    label: 'Codex usage limits and resets',
+    group: 'guide',
+  },
+  {
+    slug: 'monitor-multiple-ai-coding-agents',
+    label: 'Monitor multiple AI coding agents',
+    group: 'use-case',
+  },
+  {
+    slug: 'cursor-grok-build-usage',
+    label: 'Check Cursor usage after the Grok Build rename',
+    group: 'guide',
+  },
+  {
+    slug: 'best-claude-code-usage-trackers',
+    label: 'Claude Code usage trackers compared',
+    group: 'compare',
+  },
+  {
+    slug: 'antigravity-quota-watcher',
+    label: 'Antigravity quota watcher',
+    group: 'use-case',
+  },
 ];
 
 export const GROUP_LABELS: Record<PageGroup, string> = {

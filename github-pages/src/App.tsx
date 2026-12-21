@@ -5,7 +5,6 @@ import StatsBar from './components/StatsBar';
 import LiveDemo from './components/LiveDemo/LiveDemo';
 import FeatureSection from './components/FeatureSection';
 import FeatureGrid from './components/FeatureGrid';
-import Gallery from './components/Gallery';
 import HowItWorks from './components/HowItWorks';
 import Comparison from './components/Comparison';
 import PrivacyBand from './components/PrivacyBand';
@@ -32,7 +31,6 @@ export default function App() {
           ))}
         </div>
         <FeatureGrid />
-        <Gallery />
         <HowItWorks />
         <Comparison />
         <PrivacyBand />

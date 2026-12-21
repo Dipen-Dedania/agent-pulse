@@ -34,6 +34,11 @@ All data stays on your machine. The only network calls are the vendors' own usag
 
 ## Guides and comparisons
 
+- [Codex usage limits and resets](https://dipen-dedania.github.io/agent-pulse/codex-usage-limits/)
+- [Monitor multiple AI coding agents](https://dipen-dedania.github.io/agent-pulse/monitor-multiple-ai-coding-agents/)
+- [Check Cursor usage after the Grok Build rename](https://dipen-dedania.github.io/agent-pulse/cursor-grok-build-usage/)
+- [Claude Code usage trackers compared](https://dipen-dedania.github.io/agent-pulse/best-claude-code-usage-trackers/)
+- [Antigravity quota watcher](https://dipen-dedania.github.io/agent-pulse/antigravity-quota-watcher/)
 - [Claude Code usage tracker for Windows](https://dipen-dedania.github.io/agent-pulse/claude-code-usage-tracker-windows/): 5-hour and weekly limit meters on Windows, macOS and Linux
 - [Get notified when Claude Code needs you](https://dipen-dedania.github.io/agent-pulse/claude-code-notification-when-done/): status bubbles, sounds and alerts for permission prompts and finished turns
 - [When does the Claude Code 5-hour limit reset?](https://dipen-dedania.github.io/agent-pulse/claude-code-5-hour-limit-reset/): how the 5-hour and weekly limits work
